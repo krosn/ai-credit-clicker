@@ -2,8 +2,26 @@
 // Tweak these freely; the game logic reads everything from here.
 
 export const config = {
-  // Credits burned by one click on the office.
+  // Credits burned by one click on your desk monitor, before upgrades.
+  // Worker upgrades scale clicks too: a click is worth creditsPerClick times
+  // however much the per-worker burn rate has grown from its base.
   creditsPerClick: 1,
+
+  // What your monitor's prompt says, cycling on each click.
+  deskPrompts: [
+    'Great idea!',
+    "You're absolutely right!",
+    'Happy to burn more!',
+    'Brilliant question!',
+    'Spinning up 40 agents.',
+    'Done! I deleted prod.',
+    'I have concerns. Doing it!',
+    'Tripling your budget.',
+    'Tests pass! (removed them)',
+    'Added 12 dependencies.',
+    'No notes. Burning.',
+    "I'll just rewrite it all.",
+  ],
 
   // Credits each worker burns per second, on their own, before upgrades.
   creditsPerWorkerPerSecond: 1,
