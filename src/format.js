@@ -9,9 +9,12 @@ const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
 export function compact(n) {
   n = Math.floor(n);
   if (n < 10_000) return n.toLocaleString('en-US');
+  if (n >= 1e21) return n.toExponential(2).replace('+', '');
   let u = 0;
   let x = n;
   while (x >= 1000 && u < UNITS.length - 1) { x /= 1000; u++; }
   const text = x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
-  return `${text.replace(/\.?0+$/, '')}${UNITS[u]}`;
+  // only trim zeros after a decimal point: "100" must stay "100"
+  const trimmed = text.includes('.') ? text.replace(/\.?0+$/, '') : text;
+  return `${trimmed}${UNITS[u]}`;
 }
