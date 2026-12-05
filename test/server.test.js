@@ -23,7 +23,9 @@ async function fakeGame(base, state) {
           const block = buf.slice(0, i); buf = buf.slice(i + 2);
           const ev = /event: (.*)/.exec(block)?.[1];
           const data = JSON.parse(/data: (.*)/.exec(block)[1]);
-          if (ev === 'command') {
+          if (ev === 'command' && data.type === 'status') {
+            await post('result', { id: data.id, ok: true, state: snap() });
+          } else if (ev === 'command') {
             const r = mcpBurn(config, state);
             await post('result', r.ok ? { id: data.id, ok: true, burned: r.burned, state: snap() } : { id: data.id, ok: false, error: 'locked' });
           }
@@ -84,6 +86,9 @@ describe('MCP server', () => {
     expect(state.totalSpend).toBe(config.mcp.burnPerCall);
     expect(state.mcpCalls).toBe(1);
     expect(text(await call('get_budget'))).toMatch(/Series A/);
+    // get_budget sees the latest state even if the cached snapshot is stale
+    state.totalSpend += 1000;
+    expect(text(await call('get_budget'))).toContain(Math.floor(state.totalSpend).toLocaleString('en-US'));
   });
 
   it('handles parallel calls and records traffic', async () => {

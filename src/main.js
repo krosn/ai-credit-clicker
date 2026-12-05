@@ -211,6 +211,7 @@ const bridge = connectBridge({
     if (e.tool) say(`MCP: Claude called ${e.tool}.`);
   },
   command(cmd) {
+    if (cmd.type === 'status') return { ok: true, state: snapshot() };
     if (cmd.type !== 'burn') return { ok: false, error: 'unknown-command' };
     const r = mcpBurn(config, state);
     if (!r.ok) return { ok: false, error: 'locked' };
