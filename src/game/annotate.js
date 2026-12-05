@@ -32,8 +32,8 @@ export function annotate(e) {
   if (e.dir === 'c2s' && e.kind === 'request' && e.method === 'tools/call') {
     const token = e.body?.params?._meta?.progressToken;
     return token === undefined
-      ? `${base} No \`params._meta.progressToken\` in this call: the client did not ask for progress, so any notifications/progress your server sent would be ignored.`
-      : `${base} It carries \`params._meta.progressToken\` = ${JSON.stringify(token)}: the client wants progress, and your server echoes this token in each notifications/progress.`;
+      ? `${base} Progress token: none. This tools/call request has no \`params._meta.progressToken\`, so the client did not ask for progress and any notifications/progress your server sent would be ignored.`
+      : `${base} Progress token: ${JSON.stringify(token)}, found in this tools/call request at \`params._meta.progressToken\` (in the JSON body, not an HTTP header). Send notifications/progress with this same token to report progress.`;
   }
   return base;
 }
