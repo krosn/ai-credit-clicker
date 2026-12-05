@@ -10,6 +10,7 @@ import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
 import { fmt, compact } from './format.js';
 import { mcpBurn } from './game/state.js';
+import { createToolStats } from './game/toolStats.js';
 import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
 import { renderMilestones, renderConsole } from './ui/panels.js';
 
@@ -188,6 +189,7 @@ $('reset').addEventListener('click', () => {
   state = createState(config);
   tracker = createTracker();
   traffic.length = 0;
+  toolStats = createToolStats();
   view.gridSize = 0;
   view.setGridSize(1, true);
   disarmReset();
@@ -202,6 +204,7 @@ $('reset').addEventListener('click', () => {
 
 let bridgeUp = false;
 let upstreamUp = false;
+let toolStats = createToolStats();
 const traffic = []; // every MCP message the proxy saw, for the console and the milestones
 const seen = new Set(); // a reconnecting tab gets the recent messages again; skip repeats
 const snapshot = () => ({
@@ -236,6 +239,7 @@ const bridge = connectBridge({
     seen.add(key);
     traffic.push(e);
     if (traffic.length > 400) traffic.shift();
+    toolStats.observe({ type: 'rpc', ...e });
     observe({ type: 'rpc', ...e });
     if (e.method === 'tools/call' && e.kind === 'request') say(`MCP: Claude called ${e.body?.params?.name}.`);
     renderConsoleIfOpen();
@@ -268,6 +272,34 @@ $('open-milestones').addEventListener('click', () => {
   open('milestones');
 });
 $('milestones-close').addEventListener('click', () => shut('milestones'));
+function renderTools() {
+  const rows = toolStats.rows();
+  const box = $('srv-tools');
+  box.replaceChildren();
+  if (!rows.length) {
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = 'No tools seen yet. They appear once Claude Code connects and asks for tools/list.';
+    box.appendChild(d);
+    return;
+  }
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'tool';
+    const head = document.createElement('div');
+    head.className = 'tool-head';
+    const name = document.createElement('b');
+    name.textContent = r.name;
+    const n = document.createElement('span');
+    n.textContent = `${r.ok} ok`;
+    head.append(name, n);
+    const desc = document.createElement('div');
+    desc.className = 'tool-desc';
+    desc.textContent = r.description || '(no description)';
+    row.append(head, desc);
+    box.appendChild(row);
+  }
+}
 const mcpUrl = `http://localhost:${config.mcp.port}/mcp`;
 const addCommand = `claude mcp add --transport http ai-credit-clicker ${mcpUrl}`;
 function openServerWindow() {
@@ -278,6 +310,7 @@ function openServerWindow() {
     : !bridgeUp ? 'The game server is not running (npm start).'
     : upstreamUp ? 'Your server is answering. Run /mcp in Claude Code to check the connection.'
     : `Your MCP server isn't answering at ${config.mcp.upstream}. Start it (docs/mcp-server.md).`;
+  renderTools();
   renderConsole($('console-list'), traffic);
   open('console');
 }
@@ -293,7 +326,7 @@ for (const [btn, el] of [['copy-cmd', 'srv-cmd'], ['copy-url', 'srv-url']]) {
 $('console-close').addEventListener('click', () => shut('console'));
 for (const id of ['milestones', 'console']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) shut(id); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut('milestones'); shut('console'); } });
-setInterval(() => { if (consoleDirty) { consoleDirty = false; renderConsole($('console-list'), traffic); } }, 400);
+setInterval(() => { if (consoleDirty) { consoleDirty = false; renderTools(); renderConsole($('console-list'), traffic); } }, 400);
 
 // ---- loop --------------------------------------------------------------------
 
