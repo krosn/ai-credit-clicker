@@ -12,7 +12,7 @@ It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlo
 
 ## Status
 
-Early planning. No game code yet.
+Early planning. No game code yet. Plans, decisions and open tasks live in [`docs/`](docs/).
 
 ## Playing
 
