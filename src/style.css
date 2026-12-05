@@ -191,3 +191,9 @@ main { flex: 1; display: flex; min-height: 0; }
 .toggle input { width: 16px; height: 16px; accent-color: var(--gold); }
 .msg .http-label { padding: 4px 8px 0; font-size: 9px; color: var(--gold); }
 .msg pre.http { color: #a8d8a8; }
+
+/* Shop items: an icon on the left, text on the right */
+.btn.has-icon { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; row-gap: 6px; align-items: start; }
+.btn.has-icon > * { grid-column: 2; }
+.btn.has-icon > .shop-icon { grid-column: 1; grid-row: 1 / span 4; align-self: center; width: 32px; height: 32px; image-rendering: pixelated; }
+.btn.has-icon:disabled .shop-icon { opacity: 0.45; filter: grayscale(0.6); }
