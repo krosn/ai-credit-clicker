@@ -56,6 +56,7 @@ Every MCP request the server handles is published as a `traffic` event on the sa
 
 - **Claude says the game isn't open:** open <http://localhost:5173> and keep the tab visible; some browsers throttle hidden tabs.
 - **"Server offline" in the sidebar:** `npm run server` isn't running, or something else is using port 3939.
+- **Restarted the server?** The game tab reconnects by itself (retrying every 1 to 10 seconds, and noticing a silent connection through the server's 15-second heartbeat), so you don't need to refresh.
 - **Several tabs:** commands go to the most recently connected tab.
 
 ## Related

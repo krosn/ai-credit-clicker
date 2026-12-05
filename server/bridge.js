@@ -12,7 +12,8 @@
 import { randomUUID } from 'node:crypto';
 
 export class Bridge {
-  constructor({ timeoutMs = 5000 } = {}) {
+  constructor({ timeoutMs = 5000, heartbeatMs = 15000 } = {}) {
+    this.heartbeatMs = heartbeatMs;
     this.timeoutMs = timeoutMs;
     this.clients = new Set(); // open SSE responses, newest last
     this.pending = new Map(); // command id -> { resolve, timer }
@@ -28,7 +29,9 @@ export class Bridge {
   /** Register an SSE response as the game connection. */
   addClient(res) {
     this.clients.add(res);
-    res.on('close', () => this.clients.delete(res));
+    // A heartbeat lets the game notice a dead connection and reconnect.
+    const beat = setInterval(() => this.send(res, 'ping', {}), this.heartbeatMs);
+    res.on('close', () => { clearInterval(beat); this.clients.delete(res); });
     this.send(res, 'hello', { at: Date.now() });
   }
 
