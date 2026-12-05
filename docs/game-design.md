@@ -1,6 +1,6 @@
 # Game design
 
-**Phase:** all  ·  **Status:** phase 1 implemented
+**Phase:** all  ·  **Status:** phase 1 implemented, worker upgrades added
 
 The core look, story and loop of the game. The MCP and auth phases (see the root README) plug into this loop as new ways to burn faster.
 
@@ -34,11 +34,38 @@ Meaningful debt milestones are marked by a reaction scene, escalating in order:
 ## Workers and the grid
 
 - Besides clicking, you can add more workers. Each one takes a cubicle in a grid.
-- Each worker **burns 1 credit per second** on their own, so spend grows linearly with headcount.
+- Each worker **burns 1 credit per second** on their own (before upgrades, see below), so spend grows linearly with headcount.
 - Hiring is gated by usage (see "Hiring" below). Workers drain the budget only through what they burn.
 - The grid grows Fibonacci-style each time you fill it and buy one more worker: 1×1, 2×2, 3×3, 5×5, 8×8, and so on.
 - Each time the grid grows, the camera **zooms out** to fit it.
 - The player can also **scroll to zoom** in and out and **drag to pan** around the office.
+
+## Worker upgrades
+
+Four upgrades raise what every worker burns per second. They sit in the **Upgrades** section of the side panel. Per-worker rate = (1 + AI Training bonus) × Frontier × Auto-approve × ASDLC.
+
+| Upgrade | Purchases | Effect |
+| --- | --- | --- |
+| AI Training | 5 | +1 credit/s per worker per level |
+| Adopt Frontier model | 10 | ×2 per level |
+| Enable Auto-approve | 1 | ×10 |
+| ASDLC level | 4 (L1 to L5) | ×10, ×100, ×1,000, ×10,000 at L2 to L5 |
+
+All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/config.js).
+
+**ASDLC and replaced humans.** At L3, L4 and L5, 10%, 20% and 33% of the cubicles lose their human: the chair is empty and the light is dimmed, but the computer keeps burning. These are the humans replaced by AI. Which cubicles are replaced is spread by the golden ratio, so a seat replaced at 10% stays replaced at 20% and 33%. It's purely visual: the burn rate doesn't change.
+
+*Guesses, flagged for Kevin:*
+
+- ASDLC lists L1 to L5 but only four multipliers. We read L1 as the starting level at ×1, and L2 to L5 as ×10, ×100, ×1,000, ×10,000. So there are 4 purchases.
+- "Starting at L3, 10%, 20%, 33%" is read as L3 = 10%, L4 = 20%, L5 = 33% of cubicles.
+- **Prices were not given.** They're placeholders (`costs` in config), paid in **usage**, the same pool hires spend, so upgrades compete with hiring. Placeholder prices run from 50 usage (first AI Training) up to 20 million (ASDLC L5).
+- Upgrades multiply workers only. Clicks and MCP burns are unaffected.
+- Big numbers show in short form (1.23M) in the rate, pops and prices.
+
+## Settings menu
+
+"Reset game" moved out of the side panel into a **Settings** menu (a link at the bottom of the panel). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
 
 ## Hiring
 
@@ -49,7 +76,7 @@ All the numbers live in [`src/config.js`](../src/config.js): the price steps (`w
 Other choices made for the first version (also easy to change):
 
 - You start with 0 workers. You burn by clicking a monitor-style "click to burn" button on your desk (the office itself isn't clickable, so pan and zoom never burn by accident). The grid only holds hired workers, so a 2×2 grid is 4 workers.
-- Clicks burn a fixed 1 credit and workers don't multiply them.
+- Clicks burn a fixed 1 credit and upgrades don't multiply them.
 - Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
 - The game saves to `localStorage` every few seconds. Phase 2 (the MCP server) is implemented, see [MCP server](mcp-server.md). Phases 3 and up are shown as "coming soon" unlock text only.

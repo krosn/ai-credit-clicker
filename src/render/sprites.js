@@ -57,9 +57,10 @@ const cache = new Map();
  * A cubicle with its worker.
  * pose: 0 idle, 1 left hand typing, 2 right hand typing.
  * burning: screen shows fire instead of code.
+ * replaced: no human (an AI does the job): empty chair, dimmed light, computer still burns.
  */
-export function cubicleSprite(variant, pose, burning) {
-  const key = `${variant.shirt}|${variant.hair}|${variant.skin}|${pose}|${burning}`;
+export function cubicleSprite(variant, pose, burning, replaced = false) {
+  const key = `${variant.shirt}|${variant.hair}|${variant.skin}|${pose}|${burning}|${replaced}`;
   let c = cache.get(key);
   if (c) return c;
   c = canvas(TILE, TILE);
@@ -82,6 +83,9 @@ export function cubicleSprite(variant, pose, burning) {
   rect(g, C.deskTop, 3, 12, 26, 2);
   rect(g, C.desk, 3, 14, 26, 4);
   rect(g, C.deskDark, 3, 18, 26, 1);
+
+  // Dim the lights over the room, but not the computer
+  if (replaced) rect(g, 'rgba(24, 20, 37, 0.6)', 0, 0, TILE, TILE);
 
   // Monitor
   rect(g, C.bezel, 10, 3, 12, 9);
@@ -113,6 +117,12 @@ export function cubicleSprite(variant, pose, burning) {
   rect(g, C.chair, 10, 22, 12, 8);
   rect(g, C.chairLight, 11, 23, 10, 6);
   rect(g, C.chair, 15, 30, 2, 2);
+
+  if (replaced) {
+    rect(g, 'rgba(24, 20, 37, 0.6)', 9, 21, 14, 11); // dim the empty chair
+    cache.set(key, c);
+    return c;
+  }
 
   // Worker, seen from behind
   const { shirt, hair, skin } = variant;

@@ -5,8 +5,44 @@ export const config = {
   // Credits burned by one click on the office.
   creditsPerClick: 1,
 
-  // Credits each worker burns per second, on their own.
+  // Credits each worker burns per second, on their own, before upgrades.
   creditsPerWorkerPerSecond: 1,
+
+  // Upgrades that make every worker burn faster. Bought with usage (the same
+  // credits-burned-since-last-purchase pool hires spend), so each upgrade
+  // competes with hiring. Per-worker rate =
+  //   (creditsPerWorkerPerSecond + training bonus) x frontier x auto-approve x ASDLC.
+  //
+  // `costs` lists the price of each purchase in order, so its length is how
+  // many times it can be bought. ALL PRICES ARE GUESSES (Kevin didn't give
+  // any): tune them after a play session.
+  upgrades: {
+    training: {
+      name: 'AI Training',
+      addPerLevel: 1, // +1 credit/s per worker per level
+      costs: [50, 200, 800, 3_000, 10_000], // 5 levels
+    },
+    frontier: {
+      name: 'Adopt Frontier model',
+      multiplyPerLevel: 2, // x2 per level
+      costs: [100, 300, 1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000, 3_000_000], // 10 levels
+    },
+    autoApprove: {
+      name: 'Enable Auto-approve',
+      multiply: 10, // x10, once
+      costs: [5_000],
+    },
+    // AI-Software Development Life Cycle. You start at L1 (no bonus); each
+    // purchase moves up one level, so L2 to L5 cost `costs[0..3]`.
+    asdlc: {
+      name: 'ASDLC level',
+      multipliers: [1, 10, 100, 1_000, 10_000], // burn multiplier at L1..L5
+      // Share of cubicles whose human has been replaced by AI at L1..L5. Those
+      // cubicles show an empty chair and dim light, but the computer keeps burning.
+      replacedShare: [0, 0, 0.1, 0.2, 0.33],
+      costs: [2_000, 50_000, 1_000_000, 20_000_000],
+    },
+  },
 
   // Workers you start the game with. You burn by clicking the monitor.
   startingWorkers: 0,

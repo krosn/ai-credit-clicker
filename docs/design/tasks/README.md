@@ -31,3 +31,4 @@ When a task is finished, set its status to `Done`, add a line on the outcome (an
 | [0007](0007-humor-and-feel.md) | Define the game's humor and feel | all | Todo (later) |
 | [0008](0008-tune-phase1-pacing.md) | Tune phase 1 pacing and confirm the hiring reading | 1 | Todo |
 | [0009](0009-protocol-console-mvp.md) | Protocol console MVP | 2+ | Todo |
+| [0010](0010-tune-upgrade-pricing.md) | Tune worker upgrade prices and confirm the ASDLC reading | 1 | Todo |

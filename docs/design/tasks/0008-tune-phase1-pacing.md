@@ -12,7 +12,7 @@ The first playable build guessed how hiring is paid for (usage since last hire, 
 
 - Kevin confirms or changes the hiring reading (`hireMode` in `src/config.js`).
 - Cost curve, budgets per round and milestone thresholds feel engaging; values updated in `src/config.js`.
-- Decide whether workers need an upgrade or cap beyond the cost curve.
+- Worker upgrades exist now; see [task 0010](0010-tune-upgrade-pricing.md).
 
 ## Notes
 

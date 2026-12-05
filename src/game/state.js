@@ -63,6 +63,7 @@ export function createState(cfg) {
     hires: 0,
     clicks: 0,
     mcpCalls: 0, // burn_credits calls received from Claude
+    upgrades: { training: 0, frontier: 0, autoApprove: 0, asdlc: 0 }, // purchases made of each
     milestonesSeen: [],
   };
 }
@@ -95,11 +96,58 @@ export function mcpBurn(cfg, s) {
 /** Advance time by `dt` seconds. Returns milestones newly reached. */
 export function tick(cfg, s, dt) {
   if (dt <= 0) return [];
-  return burn(cfg, s, s.workers * cfg.creditsPerWorkerPerSecond * dt);
+  return burn(cfg, s, burnRate(cfg, s) * dt);
+}
+
+/** Credits per second burned by one worker, after upgrades. */
+export function workerRate(cfg, s) {
+  const u = cfg.upgrades;
+  const lv = s.upgrades;
+  const base = cfg.creditsPerWorkerPerSecond + lv.training * u.training.addPerLevel;
+  const frontier = Math.pow(u.frontier.multiplyPerLevel, lv.frontier);
+  const approve = lv.autoApprove > 0 ? u.autoApprove.multiply : 1;
+  return base * frontier * approve * u.asdlc.multipliers[lv.asdlc];
 }
 
 export function burnRate(cfg, s) {
-  return s.workers * cfg.creditsPerWorkerPerSecond;
+  return s.workers * workerRate(cfg, s);
+}
+
+/** Share of cubicles (0..1) whose human has been replaced by AI. */
+export function replacedShare(cfg, s) {
+  return cfg.upgrades.asdlc.replacedShare[s.upgrades.asdlc] ?? 0;
+}
+
+/**
+ * Whether worker `i`'s human is replaced at this `share`. Spread by the golden
+ * ratio so replaced seats are scattered, and a seat replaced at 10% stays
+ * replaced at 20% and 33%.
+ */
+export function isReplaced(i, share) {
+  return share > 0 && (i * 0.618034) % 1 < share;
+}
+
+/** Upgrade ids in display order. */
+export const UPGRADE_IDS = ['training', 'frontier', 'autoApprove', 'asdlc'];
+
+/** Where an upgrade stands: level bought, max, next cost (null when maxed). */
+export function upgradeInfo(cfg, s, id) {
+  const costs = cfg.upgrades[id].costs;
+  const level = s.upgrades[id];
+  return { level, max: costs.length, cost: level < costs.length ? costs[level] : null };
+}
+
+export function canBuyUpgrade(cfg, s, id) {
+  const { cost } = upgradeInfo(cfg, s, id);
+  return cost !== null && s.usage >= cost;
+}
+
+/** Buy the next level of an upgrade, paid from usage. Returns true if bought. */
+export function buyUpgrade(cfg, s, id) {
+  if (!canBuyUpgrade(cfg, s, id)) return false;
+  s.usage -= upgradeInfo(cfg, s, id).cost;
+  s.upgrades[id] += 1;
+  return true;
 }
 
 export function nextHireCost(cfg, s) {
@@ -166,7 +214,8 @@ export function deserialize(cfg, json) {
   try {
     const data = JSON.parse(json);
     if (!data || data.version !== SAVE_VERSION) return null;
-    return { ...createState(cfg), ...data };
+    const fresh = createState(cfg);
+    return { ...fresh, ...data, upgrades: { ...fresh.upgrades, ...data.upgrades } };
   } catch {
     return null;
   }

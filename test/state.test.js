@@ -3,6 +3,7 @@ import { config } from '../src/config.js';
 import {
   workerCost, gridSizeFor, seatFor, phaseInfo, createState, click, tick, hire,
   canHire, hireProgress, canStartNextPhase, startNextPhase, serialize, deserialize, burnRate,
+  workerRate, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
 } from '../src/game/state.js';
 
 const cfg = config;
@@ -137,5 +138,66 @@ describe('saving', () => {
     expect(deserialize(cfg, serialize(s))).toEqual(s);
     expect(deserialize(cfg, 'nope')).toBeNull();
     expect(deserialize(cfg, '{"version":999}')).toBeNull();
+  });
+});
+
+describe('worker upgrades', () => {
+  const fresh = () => createState(cfg);
+
+  it('starts at 1/s per worker with ASDLC L1', () => {
+    expect(workerRate(cfg, fresh())).toBe(1);
+  });
+
+  it('stacks training (+1), frontier (x2), auto-approve (x10) and ASDLC', () => {
+    const s = fresh();
+    s.upgrades.training = 5; // base 6
+    s.upgrades.frontier = 10; // x1024
+    s.upgrades.autoApprove = 1; // x10
+    s.upgrades.asdlc = 4; // L5, x10000
+    expect(workerRate(cfg, s)).toBe(6 * 1024 * 10 * 10000);
+    s.workers = 3;
+    expect(burnRate(cfg, s)).toBe(3 * 6 * 1024 * 10 * 10000);
+  });
+
+  it('tick burns at the upgraded rate', () => {
+    const s = fresh();
+    s.workers = 2;
+    s.upgrades.frontier = 3;
+    tick(cfg, s, 1);
+    expect(s.totalSpend).toBe(16);
+  });
+
+  it('buys with usage, in order, up to the max', () => {
+    const s = fresh();
+    expect(buyUpgrade(cfg, s, 'training')).toBe(false);
+    s.usage = 1e12;
+    for (let i = 0; i < 5; i++) expect(buyUpgrade(cfg, s, 'training')).toBe(true);
+    expect(buyUpgrade(cfg, s, 'training')).toBe(false);
+    expect(s.upgrades.training).toBe(5);
+    expect(s.usage).toBe(1e12 - 50 - 200 - 800 - 3000 - 10000);
+    expect(upgradeInfo(cfg, s, 'training').cost).toBeNull();
+    expect(buyUpgrade(cfg, s, 'autoApprove')).toBe(true);
+    expect(buyUpgrade(cfg, s, 'autoApprove')).toBe(false);
+    for (let i = 0; i < 4; i++) expect(buyUpgrade(cfg, s, 'asdlc')).toBe(true);
+    expect(buyUpgrade(cfg, s, 'asdlc')).toBe(false);
+  });
+
+  it('replaces 0, 0, 10%, 20%, 33% of cubicles at L1 to L5, nested', () => {
+    const s = fresh();
+    const count = (n) => Array.from({ length: 1000 }, (_, i) => i).filter((i) => isReplaced(i, n)).length;
+    const shares = [0, 1, 2, 3, 4].map((l) => { s.upgrades.asdlc = l; return replacedShare(cfg, s); });
+    expect(shares).toEqual([0, 0, 0.1, 0.2, 0.33]);
+    expect(count(0.1)).toBeGreaterThan(90);
+    expect(count(0.1)).toBeLessThan(110);
+    expect(count(0.33)).toBeGreaterThan(320);
+    expect(count(0.33)).toBeLessThan(340);
+    for (let i = 0; i < 200; i++) if (isReplaced(i, 0.1)) expect(isReplaced(i, 0.2)).toBe(true);
+  });
+
+  it('loads old saves without upgrades', () => {
+    const old = JSON.stringify({ ...fresh(), upgrades: undefined, totalSpend: 5 });
+    const s = deserialize(cfg, old);
+    expect(s.totalSpend).toBe(5);
+    expect(s.upgrades.asdlc).toBe(0);
   });
 });
