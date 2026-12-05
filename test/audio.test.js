@@ -22,6 +22,14 @@ describe('audio prefs', () => {
     expect(a.muted('music')).toBe(true);
     expect(a.volume('sfx')).toBe(0.2);
   });
+  it('remembers the click sound style and ignores unknown ones', () => {
+    const s = mem();
+    const a = createAudio(s);
+    expect(a.style).toBe('fwoosh');
+    a.setStyle('hum');
+    a.setStyle('bubble');
+    expect(createAudio(s).style).toBe('hum');
+  });
   it('click before unlock is a safe no-op', () => {
     expect(() => createAudio(mem()).click()).not.toThrow();
   });
