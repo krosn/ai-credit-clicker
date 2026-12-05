@@ -113,6 +113,8 @@ main { flex: 1; display: flex; min-height: 0; }
 .desk .monitor .screen { height: 72px; }
 .desk .small { text-align: center; }
 
+.icon-btn { align-self: center; flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: var(--bg); border: 4px solid var(--edge); color: var(--dim); cursor: pointer; }
+.icon-btn:hover { color: var(--gold); border-color: var(--gold); }
 /* Click flames, same colors and shape as the worker monitors' fire sprite */
 .monitor .bezel { position: relative; }
 .monitor .fire { position: absolute; inset: 0; display: none; background: #f77622; }
