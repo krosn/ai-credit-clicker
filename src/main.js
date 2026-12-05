@@ -8,6 +8,7 @@ import {
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
+import { iconImg } from './render/icons.js';
 import { fmt, compact, smoother } from './format.js';
 import { mcpBurn } from './game/state.js';
 import { createToolStats } from './game/toolStats.js';
@@ -118,12 +119,15 @@ $('next-phase').addEventListener('click', () => {
   bridge.pushState(); // tell the MCP server right away, so it unlocks now
 });
 
+$('hire').classList.add('has-icon');
+$('hire').prepend(iconImg('hire'));
+
 // ---- upgrades ------------------------------------------------------------------
 
 const upgradeButtons = {};
 for (const id of UPGRADE_IDS) {
   const b = document.createElement('button');
-  b.className = 'btn upgrade';
+  b.className = 'btn upgrade has-icon';
   b.innerHTML = '<span class="btn-title"></span><span class="btn-sub"></span><span class="btn-sub effect"></span><span class="progress"><span></span></span>';
   b.addEventListener('click', () => {
     if (!buyUpgrade(config, state, id)) return;
@@ -131,6 +135,7 @@ for (const id of UPGRADE_IDS) {
     const { level, max } = upgradeInfo(config, state, id);
     say(id === 'asdlc' ? `${u.name}: now L${level + 1}. ${compact(workerRate(config, state))} credits/s per worker.` : `${u.name} ${level}/${max}. ${compact(workerRate(config, state))} credits/s per worker.`);
   });
+  b.prepend(iconImg(id));
   $('upgrades').appendChild(b);
   upgradeButtons[id] = b;
 }

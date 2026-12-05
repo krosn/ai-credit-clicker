@@ -64,6 +64,8 @@ All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/
 - Big numbers show in short form (1.23M) in the rate, pops and prices.
 - Counters (total spend, budget, costs) show up to four groups of digits in full (999,999,999,999). Beyond that they take a suffix and keep four groups (1,234,567,890,123 is "1,234,567,890K"). The total and budget ease toward their real value each frame, so every digit keeps moving even when burns come in round amounts.
 
+Each shop item (hire and the four upgrades) has an 8×8 pixel icon on its left, drawn from text grids in `src/render/icons.js`; edit the grids to change them.
+
 ## Settings menu
 
 "Reset game" moved out of the side panel into a **Settings** menu (a gear icon in the top-right, next to the budget bar). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
