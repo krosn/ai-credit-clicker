@@ -8,7 +8,7 @@ A floating **Product Milestones** button sits in the lower-left of the office vi
 
 Management's wording is vague and corporate on purpose ("Customers can't figure out what our tool is for"). Each item also has a plain "Concept" line and a link to the doc section explaining it, so you can play it as a puzzle or follow the hints. Completed items pop a short reaction from your manager.
 
-Each phase adds items. Items from later phases show as locked ("Coming with Series B") so you can see where the course is going.
+The list is **grouped by funding round** (Series A: your MCP server, Series B: your own client, and so on), and within a round it opens **one milestone at a time**. Only the first unfinished milestone shows its management request, concept, "How to do it" steps and what the game looks for; the ones after it are greyed out with just their titles, and finished ones are ticked. Later rounds show as greyed sections ("Coming soon"). Finishing one reveals the next. The starter server has no TODO list for the same reason: the instructions arrive in the game as you go. (The game still records a milestone if your server happens to do it early, so nothing is lost by running ahead.)
 
 ## How the game knows (no code inspection)
 

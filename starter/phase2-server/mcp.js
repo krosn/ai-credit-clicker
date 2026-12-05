@@ -7,7 +7,7 @@
 // Restart the server after each change (`npm run dev` does it for you), then
 // reconnect in Claude Code with /mcp. Open the game's Protocol console and
 // Product Milestones to see what Claude Code receives and what management
-// wants next. The milestones are listed in order below.
+// wants next: the milestones appear there one at a time, with instructions.
 //
 // Rules of thumb:
 //  - Claude only knows what you tell it: tool names, descriptions and input
@@ -45,21 +45,10 @@ export function buildMcpServer() {
     },
   );
 
-  // ---- MILESTONE 1: is the server alive? ---------------------------------------
-  // Already done once Claude Code connects.
-
-  // ---- MILESTONES 2, 3, 4: tools Claude can understand and use ---------------------
-  // The three tools below are stubs with bad names, bad descriptions and no
-  // parameter descriptions. Look at them in `tools/list` in the console, then
-  // ask Claude to "burn some credits" and watch what it does.
-  //
-  // TODO(2): make ONE of them a tool whose name says "burn" and whose
-  //          description is 60+ characters, with every parameter described.
-  // TODO(3): make it call game.burn(amount, reason) and return the result.
-  // TODO(4): let Claude choose `amount` (a whole number, 1 to 1000). Describe it
-  //          with .describe(), and set .int().min(1).max(1000) so the schema
-  //          tells Claude the limits.
-  // Delete or rename the stubs you don't need; fewer, clearer tools beat many.
+  // The three tools below are stubs with poor names and descriptions. Find them in the game's
+  // Protocol console (tools/list) and ask Claude to burn some credits: what does it do?
+  // Your next step is in the game: open Product Milestones. It reveals one milestone at a
+  // time, with instructions, as you finish the previous one.
 
   server.registerTool(
     'do_thing',
@@ -78,44 +67,6 @@ export function buildMcpServer() {
     { description: 'Check.', inputSchema: { what: z.string() } },
     async () => text('TODO: not implemented yet.'),
   );
-
-  // ---- MILESTONE 5: a resource ----------------------------------------------------
-  // TODO(5): server.registerResource(...) a read-only "budget" resource, e.g.
-  //          uri `game://budget`, mimeType `text/plain`, whose read handler
-  //          returns { contents: [{ uri: uri.href, text: '...' }] } using
-  //          game.getState(). In Claude Code, type @ and pick it.
-
-  // ---- MILESTONE 6: a prompt ------------------------------------------------------
-  // TODO(6): server.registerPrompt('burn_harder', { description, argsSchema: { ... } },
-  //          args => ({ messages: [{ role: 'user', content: { type: 'text', text: '...' } }] })).
-  //          In Claude Code it shows up as the slash command /mcp__<server>__burn_harder.
-
-  // ---- MILESTONE 7: tools that appear later (list_changed) ------------------------
-  // TODO(7): start with fewer tools. After the player has burned enough through
-  //          your server, call server.registerTool(...) again. The SDK sends
-  //          `notifications/tools/list_changed` for you when a client is
-  //          connected; Claude Code then fetches tools/list again.
-
-  // ---- MILESTONE 8: progress notifications ----------------------------------------
-  // TODO(8): add a tool that burns in several batches with a short delay between.
-  //          The client asks for progress by putting a token in the tools/call
-  //          request (params._meta.progressToken, see it in the console). In your handler's second
-  //          argument (`extra`), read `extra._meta?.progressToken`; if present, call
-  //          `extra.sendNotification({ method: 'notifications/progress',
-  //          params: { progressToken, progress, total, message } })` after each batch.
-
-  // ---- MILESTONE 9: buy things (the game API's purchases) -----------------------------
-  // TODO(9): the game sells hires and upgrades for "usage" (credits burned since the last
-  //          purchase). Add a read-only tool that lists what is for sale (game.getPurchases())
-  //          and a tool that buys one (game.purchase(id)). Which tools, what to call them and
-  //          how to describe them is up to you, and see if Claude can shop without being told ids.
-
-  // ---- MILESTONE 10: ask the player first (elicitation) -------------------------------
-  // TODO(10): before a big burn, call `await server.server.elicitInput({ message,
-  //          requestedSchema: { type: 'object', properties: { approve: { type: 'boolean' } } } })`.
-  //          Only continue if result.action === 'accept' && result.content?.approve.
-  //          Check server.server.getClientCapabilities()?.elicitation first: not
-  //          every client supports it.
 
   return server;
 }

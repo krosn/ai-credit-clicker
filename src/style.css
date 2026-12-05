@@ -192,6 +192,13 @@ main { flex: 1; display: flex; min-height: 0; }
 .msg .http-label { padding: 4px 8px 0; font-size: 9px; color: var(--gold); }
 .msg pre.http { color: #a8d8a8; }
 
+.ms-round { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 2px 2px; margin-top: 6px; border-bottom: 4px solid var(--edge); font-size: 10px; color: var(--gold); }
+.ms-round-count { font-size: 8px; color: var(--dim); }
+.ms-item.current { border-color: var(--gold); }
+.ms-item.locked { opacity: 0.4; }
+.ms-how-title { margin-top: 6px; color: var(--blue); font-size: 8px; }
+.ms-how { margin: 2px 0 4px; padding-left: 16px; font-size: 9px; line-height: 1.8; color: var(--text); }
+.ms-how code, .ms-ask code { font-family: monospace; }
 /* Shop items: an icon on the left, text on the right */
 .btn.has-icon { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; row-gap: 6px; align-items: start; }
 .btn.has-icon > * { grid-column: 2; }

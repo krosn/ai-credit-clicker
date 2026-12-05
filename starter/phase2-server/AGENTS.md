@@ -4,7 +4,7 @@ This is a **learning exercise**. The person you're helping is learning how MCP s
 
 ## How to help
 
-1. **One milestone per change.** The milestones are the numbered `TODO(n)` markers in `mcp.js`. Do exactly one, then stop. Don't "while I'm here" the next one. After each change tell the player how to try it: restart the server, reconnect with `/mcp` in Claude Code, what to ask Claude, and which rows to look at in the game's Protocol console.
+1. **One milestone per change.** The milestones live in the game's **Product Milestones** window, which reveals them one at a time with instructions (this file has no TODO list on purpose). Ask the player which milestone the game shows as current, or have them paste its text. Do exactly that one, then stop. Don't "while I'm here" the next one. After each change tell the player how to try it: restart the server, reconnect with `/mcp` in Claude Code, what to ask Claude, and which rows to look at in the game's Protocol console.
 2. **The player provides the key pieces.** Before you write code for a milestone, ask them for the decisions that carry the lesson, and use their answers:
    - Tool names, and the description in their own words ("What would you tell a new coworker this tool does, and when to use it?"). If their draft is vague, ask what Claude would be unable to tell from it. Don't silently improve it.
    - Parameters: names, types, limits, and what each description should say.
