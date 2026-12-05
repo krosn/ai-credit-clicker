@@ -132,17 +132,6 @@ export function cubicleSprite(variant, pose, burning) {
   return c;
 }
 
-/** A small gold star marking your own cubicle. */
-export function drawStar(g, x, y, s) {
-  g.fillStyle = '#fee761';
-  g.fillRect(x + 2 * s, y, s, s);
-  g.fillRect(x + s, y + s, 3 * s, s);
-  g.fillRect(x, y + 2 * s, 5 * s, s);
-  g.fillRect(x + s, y + 3 * s, 3 * s, s);
-  g.fillRect(x, y + 4 * s, s, s);
-  g.fillRect(x + 4 * s, y + 4 * s, s, s);
-}
-
 /**
  * Front-facing portrait for a shock milestone. who: manager | ceo | investors | founder.
  */

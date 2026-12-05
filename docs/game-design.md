@@ -6,7 +6,7 @@ The core look, story and loop of the game. The MCP and auth phases (see the root
 
 ## Look
 
-8-bit pixel art. The game opens on one office worker sitting at a computer in a cubicle. Each click makes them interact with the computer (type, hit enter, poke the mouse) and runs up a credit charge, with a little feedback pop showing what was spent.
+8-bit pixel art. The game opens on your desk: a monitor to click, and an empty office waiting for hires. Each click on your desk monitor flashes the screen to flames and runs up a credit charge, with a little pop showing what was spent. Hired workers type at their own cubicles and their screens flare when they burn.
 
 ## Story and incentive
 
@@ -48,7 +48,7 @@ All the numbers live in [`src/config.js`](../src/config.js): the price steps (`w
 
 Other choices made for the first version (also easy to change):
 
-- Your own cubicle counts as worker 1, so a 2×2 grid holds you plus 3 workers.
+- You start with 0 workers. You burn by clicking a monitor-style "click to burn" button on your desk (the office itself isn't clickable, so pan and zoom never burn by accident). The grid only holds hired workers, so a 2×2 grid is 4 workers.
 - Clicks burn a fixed 1 credit and workers don't multiply them.
 - Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.

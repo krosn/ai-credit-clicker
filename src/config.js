@@ -8,8 +8,8 @@ export const config = {
   // Credits each worker burns per second, on their own.
   creditsPerWorkerPerSecond: 1,
 
-  // Workers you start the game with (your own cubicle counts as one).
-  startingWorkers: 1,
+  // Workers you start the game with. You burn by clicking the monitor.
+  startingWorkers: 0,
 
   // What it takes to hire the next worker.
   //

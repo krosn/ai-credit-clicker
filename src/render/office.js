@@ -1,6 +1,6 @@
 // Draws the office grid on a canvas, with a camera you can zoom and pan.
 
-import { TILE, cubicleSprite, variantFor, drawStar } from './sprites.js';
+import { TILE, cubicleSprite, variantFor } from './sprites.js';
 import { seatFor } from '../game/state.js';
 
 const GAP = 4; // aisle between cubicles, in art pixels
@@ -9,17 +9,14 @@ const MAX_ZOOM = 12;
 const DRAG_THRESHOLD = 5; // screen px before a press counts as a drag
 
 export class OfficeView {
-  constructor(canvasEl, { onBurnClick }) {
+  constructor(canvasEl) {
     this.canvas = canvasEl;
     this.g = canvasEl.getContext('2d');
-    this.onBurnClick = onBurnClick;
     this.cam = { x: TILE / 2, y: TILE / 2, zoom: 4 };
     this.target = null; // camera animation target
     this.gridSize = 1;
     this.userMoved = false;
     this.pops = [];
-    this.lastClick = -Infinity;
-    this.clickCount = 0;
     this.dpr = 1;
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -90,7 +87,6 @@ export class OfficeView {
     });
     const end = (e) => {
       if (!press) return;
-      if (!press.dragging && e.type === 'pointerup') this.onBurnClick(e.offsetX, e.offsetY);
       press = null;
       c.style.cursor = '';
     };
@@ -109,14 +105,6 @@ export class OfficeView {
       this.cam.x += before.x - after.x;
       this.cam.y += before.y - after.y;
     }, { passive: false });
-  }
-
-  /** Called when the player clicks to burn. */
-  playerClicked(sx, sy, amount, now) {
-    this.lastClick = now;
-    this.clickCount += 1;
-    const w = this.toWorld(sx, sy);
-    this.addPop(w.x, w.y, `-${amount}`, '#fee761', 1.4, now);
   }
 
   addPop(x, y, text, color, size, now) {
@@ -168,16 +156,10 @@ export class OfficeView {
       const y = row * PITCH;
       let pose = 0;
       let burning = false;
-      if (i === 0 && now - this.lastClick < 0.15) {
-        pose = (this.clickCount % 2) + 1;
-        burning = true;
-      } else {
-        const t = (now + phaseOffset(i)) % 1; // time since this worker's last burn tick
-        if (t < 0.3) pose = t < 0.15 ? 1 : 2;
-        burning = t < 0.2;
-      }
+      const t = (now + phaseOffset(i)) % 1; // time since this worker's last burn tick
+      if (t < 0.3) pose = t < 0.15 ? 1 : 2;
+      burning = t < 0.2;
       g.drawImage(cubicleSprite(variantFor(i), pose, burning), x, y);
-      if (i === 0) drawStar(g, x + 3, y + 6, 1);
     }
 
     // empty seats in the current grid
