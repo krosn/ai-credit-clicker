@@ -19,16 +19,25 @@ const BARS = [
 const STEP = 0.14; // seconds per sixteenth-ish step
 
 export function createAudio(storage = globalThis.localStorage) {
-  let prefs = { muted: false, volume: 0.5 };
-  try { prefs = { ...prefs, ...JSON.parse(storage.getItem(KEY) ?? '{}') }; } catch { /* use defaults */ }
+  let prefs = { music: { muted: false, volume: 0.5 }, sfx: { muted: false, volume: 0.5 } };
+  try {
+    const saved = JSON.parse(storage.getItem(KEY) ?? '{}');
+    // an older save had one shared muted/volume pair
+    if ('muted' in saved || 'volume' in saved) {
+      const old = { muted: !!saved.muted, volume: saved.volume ?? 0.5 };
+      saved.music = { ...old }; saved.sfx = { ...old };
+    }
+    for (const ch of ['music', 'sfx']) prefs[ch] = { ...prefs[ch], ...saved[ch] };
+  } catch { /* use defaults */ }
   let ctx = null;
-  let master = null;
+  let master = null; // music bus
+  let sfxBus = null;
   let musicTimer = 0;
   let nextTime = 0;
   let step = 0;
 
   const save = () => { try { storage.setItem(KEY, JSON.stringify(prefs)); } catch { /* ignore */ } };
-  const level = () => (prefs.muted ? 0 : prefs.volume);
+  const level = (ch) => (prefs[ch].muted ? 0 : prefs[ch].volume);
 
   function tone(freq, start, dur, type, gain, dest = master) {
     const o = ctx.createOscillator();
@@ -68,8 +77,11 @@ export function createAudio(storage = globalThis.localStorage) {
     if (!ctx) {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = level() * 0.5;
+      master.gain.value = level('music') * 0.5;
       master.connect(ctx.destination);
+      sfxBus = ctx.createGain();
+      sfxBus.gain.value = level('sfx');
+      sfxBus.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
     startMusic();
@@ -77,7 +89,7 @@ export function createAudio(storage = globalThis.localStorage) {
 
   /** Short blip. Pitch wobbles a little so rapid clicking isn't monotone. */
   function click() {
-    if (!ctx || level() === 0) return;
+    if (!ctx || level('sfx') === 0) return;
     const t = ctx.currentTime;
     const f = 520 + Math.random() * 120;
     const o = ctx.createOscillator();
@@ -87,21 +99,24 @@ export function createAudio(storage = globalThis.localStorage) {
     o.frequency.exponentialRampToValueAtTime(f * 2, t + 0.06);
     g.gain.setValueAtTime(0.18, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    o.connect(g).connect(master);
+    o.connect(g).connect(sfxBus);
     o.start(t);
     o.stop(t + 0.1);
   }
 
   function apply() {
-    if (master) master.gain.setTargetAtTime(level() * 0.5, ctx.currentTime, 0.02);
+    if (!ctx) return;
+    master.gain.setTargetAtTime(level('music') * 0.5, ctx.currentTime, 0.02);
+    sfxBus.gain.setTargetAtTime(level('sfx'), ctx.currentTime, 0.02);
   }
 
   return {
     unlock,
     click,
-    get muted() { return prefs.muted; },
-    get volume() { return prefs.volume; },
-    setMuted(m) { prefs.muted = !!m; save(); apply(); },
-    setVolume(v) { prefs.volume = Math.min(1, Math.max(0, +v || 0)); save(); apply(); },
+    /** channel is 'music' or 'sfx' */
+    muted: (ch) => prefs[ch].muted,
+    volume: (ch) => prefs[ch].volume,
+    setMuted(ch, m) { prefs[ch].muted = !!m; save(); apply(); },
+    setVolume(ch, v) { prefs[ch].volume = Math.min(1, Math.max(0, +v || 0)); save(); apply(); },
   };
 }
