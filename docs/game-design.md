@@ -6,7 +6,7 @@ The core look, story and loop of the game. The MCP and auth phases (see the root
 
 ## Look
 
-8-bit pixel art. The game opens on one office worker sitting at a computer in a cubicle. Each click on your desk monitor flashes the screen to flames and runs up a credit charge, with a little pop showing what was spent. Hired workers type at their own cubicles and their screens flare when they burn.
+8-bit pixel art. The game opens on your desk: a monitor to click, and an empty office waiting for hires. Each click on your desk monitor flashes the screen to flames and runs up a credit charge, with a little pop showing what was spent. Hired workers type at their own cubicles and their screens flare when they burn.
 
 ## Story and incentive
 
