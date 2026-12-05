@@ -59,7 +59,9 @@ export function createMcpServer(bridge, cfg) {
     },
     async () => {
       if (!bridge.connected) return text(blocker(bridge, cfg), true);
-      const s = bridge.snapshot;
+      // Ask the game for its live numbers; the cached snapshot can be a couple of seconds old.
+      const r = await bridge.command('status');
+      const s = r.ok ? r.state : bridge.snapshot;
       if (!s) return text("The game is open but hasn't reported in yet. Try again in a moment.", true);
       return text(describeState(s));
     },

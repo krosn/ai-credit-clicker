@@ -72,6 +72,7 @@ export class Bridge {
     if (!p) return false;
     clearTimeout(p.timer);
     this.pending.delete(id);
+    if (result?.state) this.setSnapshot(result.state); // keep the cache fresh too
     p.resolve(result);
     return true;
   }

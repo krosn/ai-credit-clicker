@@ -9,7 +9,7 @@ Closing **Series A** funds the game's MCP server. It exposes tools that let an A
 | Tool | What it does |
 | --- | --- |
 | `burn_credits` | Burns `mcp.burnPerCall` credits (250 by default). Takes an optional `reason`, which shows up in the game's news ticker. |
-| `get_budget` | Reads total spend, remaining budget and the current phase. Burns nothing. |
+|  `get_budget` | Reads total spend, remaining budget and the current phase. Burns nothing. |
 
 Before Series A closes, `burn_credits` answers with an error explaining the server isn't funded yet. If the game isn't open, it tells Claude to ask you to open it. Error results (`isError`) are how an MCP tool tells the model something went wrong without breaking the protocol.
 
@@ -23,7 +23,7 @@ Claude Code ──MCP (Streamable HTTP, POST /mcp)──▶ server ──SSE "co
 
 - The server is `server/index.js`, a plain Node HTTP server on `127.0.0.1:3939`. No Docker.
 - **The game owns its state.** The browser runs the clock and the saves, so the server never keeps a second copy. The browser opens an event stream (`GET /bridge/events`); when Claude calls `burn_credits`, the server sends a `burn` command down that stream, the game applies it (`mcpBurn` in `src/game/state.js`) and posts the result back, and only then does the tool call return. If the game doesn't answer in 5 seconds, the tool reports a timeout.
-- The browser also posts a state snapshot (`POST /bridge/state`) every 2 seconds and right after you pitch a new round. The server uses it to answer `get_budget` and to gate the tools before sending anything to the game. The game checks the phase again on its own, since it is the authority.
+- The browser also posts a state snapshot (`POST /bridge/state`) every 2 seconds and right after you pitch a new round. The server uses it to gate the tools before sending anything to the game. The game checks the phase again on its own, since it is the authority.
 - The MCP endpoint is **stateless**: each request gets a fresh `McpServer` and transport. That's all this phase needs, because the state is in the game.
 - Only `127.0.0.1` is bound, and requests with a non-local `Host` or `Origin` get a `403`, which is the MCP spec's guard against DNS rebinding.
 - There is **no authentication** yet. That's deliberate: phase 2 teaches the shape of MCP (tools, calls, results). Phase 4 puts an authorization server in front of `/mcp`; the server is split into `bridge.js` (talking to the game), `mcp.js` (the tools) and `index.js` (HTTP) so that auth can be added in one place. See [ADR-0005](design/adr/0005-phase2-unauthenticated-local-mcp-bridge.md).
