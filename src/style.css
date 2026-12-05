@@ -101,3 +101,12 @@ main { flex: 1; display: flex; min-height: 0; }
 .pop-layer { position: absolute; inset: 0; pointer-events: none; }
 .pop { position: absolute; font-size: 12px; color: var(--gold); text-shadow: 2px 2px 0 var(--bg); animation: pop 0.8s steps(8) forwards; }
 @keyframes pop { to { transform: translateY(-48px); opacity: 0; } }
+
+.upgrades { display: flex; flex-direction: column; gap: 8px; }
+.upgrade .effect { color: var(--gold); }
+.upgrade:disabled .effect { color: var(--dim); }
+.settings-box > div { display: flex; flex-direction: column; gap: 12px; min-width: 300px; }
+.settings-box .btn { width: 100%; }
+.settings-box .btn-close { background: var(--edge); border-color: var(--edge); }
+.settings-box .danger { background: var(--red); border-color: #9e2835; }
+.panel > * { flex-shrink: 0; }

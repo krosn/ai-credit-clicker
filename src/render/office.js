@@ -1,7 +1,7 @@
 // Draws the office grid on a canvas, with a camera you can zoom and pan.
 
 import { TILE, cubicleSprite, variantFor } from './sprites.js';
-import { seatFor } from '../game/state.js';
+import { seatFor, isReplaced } from '../game/state.js';
 
 const GAP = 4; // aisle between cubicles, in art pixels
 const PITCH = TILE + GAP;
@@ -118,18 +118,18 @@ export class OfficeView {
   }
 
   /** Spawn per-worker "-1" pops as each worker's burn tick comes around. */
-  workerPops(workers, now, prevNow, perSecond) {
+  workerPops(workers, now, prevNow, label) {
     if (this.cam.zoom < 2.5 || workers > 80) return;
     for (let i = 0; i < workers; i++) {
       const off = phaseOffset(i);
       if (Math.floor(now + off) !== Math.floor(prevNow + off)) {
         const { row, col } = seatFor(i);
-        this.addPop(col * PITCH + TILE / 2, row * PITCH + 3, `-${perSecond}`, '#f77622', 1, now);
+        this.addPop(col * PITCH + TILE / 2, row * PITCH + 3, `-${label}`, '#f77622', 1, now);
       }
     }
   }
 
-  draw(workers, now, dt) {
+  draw(workers, now, dt, replacedShare = 0) {
     // camera easing toward its target
     if (this.target) {
       const k = 1 - Math.exp(-dt * 6);
@@ -164,7 +164,7 @@ export class OfficeView {
       const t = (now + phaseOffset(i)) % 1; // time since this worker's last burn tick
       if (t < 0.3) pose = t < 0.15 ? 1 : 2;
       burning = t < 0.2;
-      g.drawImage(cubicleSprite(variantFor(i), pose, burning), x, y);
+      g.drawImage(cubicleSprite(variantFor(i), pose, burning, isReplaced(i, replacedShare)), x, y);
     }
 
     // empty seats in the current grid

@@ -3,15 +3,15 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, startNextPhase, mcpBurn, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpBurn, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
+import { fmt, compact } from './format.js';
 
 const SAVE_KEY = 'ai-credit-clicker-save';
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 
 let state = deserialize(config, localStorage.getItem(SAVE_KEY) ?? '') ?? createState(config);
 
@@ -111,20 +111,79 @@ $('next-phase').addEventListener('click', () => {
   bridge.pushState(); // tell the MCP server right away, so it unlocks now
 });
 
+// ---- upgrades ------------------------------------------------------------------
+
+const upgradeButtons = {};
+for (const id of UPGRADE_IDS) {
+  const b = document.createElement('button');
+  b.className = 'btn upgrade';
+  b.innerHTML = '<span class="btn-title"></span><span class="btn-sub"></span><span class="btn-sub effect"></span><span class="progress"><span></span></span>';
+  b.addEventListener('click', () => {
+    if (!buyUpgrade(config, state, id)) return;
+    const u = config.upgrades[id];
+    const { level, max } = upgradeInfo(config, state, id);
+    say(id === 'asdlc' ? `${u.name}: now L${level + 1}. ${compact(workerRate(config, state))} credits/s per worker.` : `${u.name} ${level}/${max}. ${compact(workerRate(config, state))} credits/s per worker.`);
+  });
+  $('upgrades').appendChild(b);
+  upgradeButtons[id] = b;
+}
+
+function upgradeText(id, level) {
+  const u = config.upgrades[id];
+  if (id === 'training') return `+${u.addPerLevel}/s per worker per level`;
+  if (id === 'frontier') return `x${u.multiplyPerLevel} per level`;
+  if (id === 'autoApprove') return `x${u.multiply} to every worker`;
+  const next = u.multipliers[level + 1];
+  const share = u.replacedShare[level + 1];
+  return `x${compact(next)}${share ? `, AI replaces ${Math.round(share * 100)}% of staff` : ''}`;
+}
+
+function renderUpgrades() {
+  for (const id of UPGRADE_IDS) {
+    const b = upgradeButtons[id];
+    const { level, max, cost } = upgradeInfo(config, state, id);
+    const u = config.upgrades[id];
+    const maxed = cost === null;
+    b.disabled = !canBuyUpgrade(config, state, id);
+    b.querySelector('.btn-title').textContent = id === 'asdlc' ? `${u.name} L${level + 1}/${max + 1}` : max === 1 ? u.name : `${u.name} ${level}/${max}`;
+    b.querySelector('.btn-sub').textContent = maxed ? (max === 1 ? 'Enabled' : 'Maxed out') : `${compact(cost)} usage`;
+    b.querySelector('.effect').textContent = maxed ? '' : upgradeText(id, level);
+    b.querySelector('.progress span').style.width = `${maxed ? 100 : Math.min(1, state.usage / cost) * 100}%`;
+  }
+}
+
+// ---- settings menu -------------------------------------------------------------
+
 let resetArmed = false;
+let resetTimer = 0;
+function disarmReset() {
+  resetArmed = false;
+  clearTimeout(resetTimer);
+  $('reset').textContent = 'Reset game';
+  $('reset').classList.remove('danger');
+}
+function closeSettings() {
+  $('settings').classList.add('hidden');
+  disarmReset();
+}
+$('open-settings').addEventListener('click', () => $('settings').classList.remove('hidden'));
+$('settings-close').addEventListener('click', closeSettings);
+$('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
 $('reset').addEventListener('click', () => {
   if (!resetArmed) {
     resetArmed = true;
-    $('reset').textContent = 'Click again to reset';
-    setTimeout(() => { resetArmed = false; $('reset').textContent = 'Reset game'; }, 3000);
+    $('reset').textContent = 'Click again to erase your progress';
+    $('reset').classList.add('danger');
+    resetTimer = setTimeout(disarmReset, 3000);
     return;
   }
   localStorage.removeItem(SAVE_KEY);
   state = createState(config);
   view.gridSize = 0;
   view.setGridSize(1, true);
-  resetArmed = false;
-  $('reset').textContent = 'Reset game';
+  disarmReset();
+  closeSettings();
   say('Fresh start. The budget is untouched.');
 });
 
@@ -172,8 +231,8 @@ function frame() {
   const t = now();
   const dt = Math.min(t - last, 1); // don't jump ahead after a background tab
   queueMilestones(tick(config, state, dt));
-  view.workerPops(state.workers, t, last, config.creditsPerWorkerPerSecond);
-  view.draw(state.workers, t, dt);
+  view.workerPops(state.workers, t, last, compact(workerRate(config, state)));
+  view.draw(state.workers, t, dt, replacedShare(config, state));
   last = t;
   if (t - lastSave > config.autosaveSeconds) {
     localStorage.setItem(SAVE_KEY, serialize(state));
@@ -187,7 +246,8 @@ function renderHud() {
   const s = state;
   const phase = phaseInfo(config, s.phase);
   $('total').textContent = fmt(s.totalSpend);
-  $('rate').textContent = fmt(burnRate(config, s));
+  $('rate').textContent = compact(burnRate(config, s));
+  $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
   $('phase-name').textContent = phase.name;
 
   const meter = $('meter');
@@ -218,6 +278,8 @@ function renderHud() {
       ? `Needs ${fmt(cost)} budget left`
       : `Burn ${fmt(Math.ceil(cost - have))} more credits (${fmt(cost)})`;
   $('hire-progress').style.width = `${hireProgress(config, s) * 100}%`;
+
+  renderUpgrades();
 
   const unlocked = mcpUnlocked(config, s);
   $('mcp-status').textContent = !unlocked ? 'Locked' : bridgeUp ? 'Server online' : 'Server offline';
