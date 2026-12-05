@@ -34,7 +34,10 @@ body[data-stage="2"] {
   --gold: #1d4ed8; --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --blue: #3b82f6;
 }
 body[data-stage="2"] .hud { border-bottom-color: #3b82f6; }
-body[data-stage="2"] .score .value { color: #0f172a; text-shadow: none; }
+body[data-stage="2"] .score .value {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800; font-size: 44px; letter-spacing: -0.03em; line-height: 1.15;
+  color: #0f172a; text-shadow: none; font-variant-numeric: tabular-nums;
+}
 body[data-stage="2"] .meter { background: #dbe4f0; border: 2px solid #94a3b8; }
 body[data-stage="2"] .meter-text { color: #fff; text-shadow: 1px 1px 0 rgba(15, 23, 42, 0.6); }
 body[data-stage="2"] .panel { border-left: 3px solid #3b82f6; }
@@ -111,27 +114,30 @@ body[data-stage="3"] .panel h2[data-badge]::after {
 }
 body[data-stage="3"] .panel h2[data-emoji="🔌"]::after { background: linear-gradient(90deg, #10b981, #22d3ee); box-shadow: 0 0 8px rgba(16, 185, 129, 0.8); }
 body[data-stage="3"] .panel h2[data-emoji="🧠"]::after { background: linear-gradient(90deg, #f59e0b, #ef4444); box-shadow: 0 0 8px rgba(245, 158, 11, 0.8); }
+/* Cards: dark glass with a coloured left edge, bigger text, and a neon capsule progress bar */
 body[data-stage="3"] .btn {
-  color: #fff; border: 1px solid rgba(196, 181, 253, 0.5); border-left: 4px solid #22d3ee; border-radius: 12px;
-  background: linear-gradient(120deg, #6366f1, #a855f7 55%, #ec4899); box-shadow: 0 0 14px rgba(168, 85, 247, 0.55);
+  color: #fff; border: 1px solid rgba(196, 181, 253, 0.45); border-left: 4px solid #a855f7; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07); box-shadow: 0 0 14px rgba(124, 58, 237, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-body[data-stage="3"] .btn:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 0 6px rgba(168, 85, 247, 0.6); }
-body[data-stage="3"] .btn:disabled {
-  background: linear-gradient(120deg, rgba(139, 92, 246, 0.26), rgba(59, 130, 246, 0.14)); border-color: rgba(196, 181, 253, 0.3); border-left-color: #a855f7;
-  color: #ddd6fe; box-shadow: none;
-}
-body[data-stage="3"] .btn-gold { border-left-color: #facc15; }
+body[data-stage="3"] .btn:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 0 6px rgba(124, 58, 237, 0.6); }
+body[data-stage="3"] .btn:disabled { background: rgba(255, 255, 255, 0.04); color: #ddd6fe; box-shadow: none; border-color: rgba(196, 181, 253, 0.28); border-left-color: #6d28d9; }
+body[data-stage="3"] .btn-title { font-size: 16px; font-weight: 800; }
+body[data-stage="3"] .btn-sub { font-size: 12px; font-weight: 600; color: #c4b5fd; }
+body[data-stage="3"] .panel .row { font-size: 12px; }
+body[data-stage="3"] .panel .small { font-size: 10px; }
+body[data-stage="3"] .btn-gold:not(:disabled) { background: linear-gradient(120deg, #6366f1, #a855f7 55%, #ec4899); border-left-color: #facc15; }
+body[data-stage="3"] .btn-gold:not(:disabled) .btn-sub { color: #fff; }
 body[data-stage="3"] .btn-gold:not(:disabled) { animation: cta-glow 1.2s ease-in-out infinite alternate; }
 @keyframes cta-glow { from { box-shadow: 0 0 10px rgba(168, 85, 247, 0.6); } to { box-shadow: 0 0 26px rgba(236, 72, 153, 0.95); } }
 body[data-stage="3"] .btn-gold .btn-title::before { content: '✨ '; }
-body[data-stage="3"] .btn-sub, body[data-stage="3"] .btn-small .btn-sub { color: #e9d5ff; }
-body[data-stage="3"] .upgrade .effect { color: #67e8f9; }
+body[data-stage="3"] .btn-small .btn-sub { color: #c4b5fd; }
+body[data-stage="3"] .upgrade .effect { color: #67e8f9; font-size: 12px; }
 body[data-stage="3"] .upgrade:disabled .effect { color: #c4b5fd; }
 body[data-stage="3"] .upgrade:nth-child(2) { border-left-color: #facc15; }
 body[data-stage="3"] .upgrade:nth-child(3) { border-left-color: #ec4899; }
 body[data-stage="3"] .upgrade:nth-child(4) { border-left-color: #10b981; }
-body[data-stage="3"] .progress { background: rgba(10, 4, 32, 0.8); border-radius: 4px; overflow: hidden; }
-body[data-stage="3"] .progress span { background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899); }
+body[data-stage="3"] .progress { height: 12px; background: #07031a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(34, 211, 238, 0.6); }
+body[data-stage="3"] .progress span { border-radius: 99px; background: linear-gradient(90deg, #22d3ee, #6366f1, #ec4899); box-shadow: 0 0 12px #22d3ee; }
 body[data-stage="3"] .desk, body[data-stage="3"] .floaty {
   background: rgba(21, 10, 53, 0.82); backdrop-filter: blur(6px); border: 1px solid rgba(196, 181, 253, 0.5); border-radius: 14px;
   box-shadow: 0 0 18px rgba(124, 58, 237, 0.6);
