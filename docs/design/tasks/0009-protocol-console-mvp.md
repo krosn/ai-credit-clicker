@@ -1,6 +1,6 @@
 # Task 0009: Protocol console MVP
 
-- **Status:** In progress (moved into the phase 2 redesign, see task 0011)
+- **Status:** Done for MCP traffic (phase 2 redesign, task 0011); auth traffic is still to do for phase 4
 - **Phase:** 2 onward
 
 ## Why

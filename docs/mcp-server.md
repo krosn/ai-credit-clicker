@@ -1,6 +1,6 @@
 # Phase 2: build your MCP server
 
-**Phase:** 2  ·  **Status:** in progress (redesign, [ADR-0006](design/adr/0006-player-builds-the-phase2-server.md))
+**Phase:** 2  ·  **Status:** implemented (redesign, [ADR-0006](design/adr/0006-player-builds-the-phase2-server.md))
 
 ## What it is
 

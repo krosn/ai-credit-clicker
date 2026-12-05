@@ -1,6 +1,6 @@
 # Protocol console
 
-**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** phase 2 MVP in progress (JSON-RPC from the game's [MCP proxy](mcp-server.md), annotated); auth traffic comes in phase 4
+**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** phase 2 MVP implemented (JSON-RPC from the game's [MCP proxy](mcp-server.md), annotated); auth traffic comes in phase 4
 
 ## What it is
 

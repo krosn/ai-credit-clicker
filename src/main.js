@@ -3,17 +3,21 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpBurn, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
 import { fmt, compact } from './format.js';
+import { mcpBurn } from './game/state.js';
+import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
+import { renderMilestones, renderConsole } from './ui/panels.js';
 
 const SAVE_KEY = 'ai-credit-clicker-save';
 const $ = (id) => document.getElementById(id);
 
 let state = deserialize(config, localStorage.getItem(SAVE_KEY) ?? '') ?? createState(config);
+let tracker = createTracker(state.productMilestones);
 
 const view = new OfficeView($('office'));
 
@@ -180,6 +184,8 @@ $('reset').addEventListener('click', () => {
   }
   localStorage.removeItem(SAVE_KEY);
   state = createState(config);
+  tracker = createTracker();
+  traffic.length = 0;
   view.gridSize = 0;
   view.setGridSize(1, true);
   disarmReset();
@@ -188,10 +194,14 @@ $('reset').addEventListener('click', () => {
 });
 
 // ---- MCP bridge ----------------------------------------------------------------
-// The local MCP server (server/) sends commands here; the game stays in charge
-// of its own state. See docs/mcp-server.md.
+// The local game server (server/) proxies Claude Code to the player's own MCP
+// server and sends commands here when that server calls the game API. The game
+// stays in charge of its own state. See docs/mcp-server.md.
 
 let bridgeUp = false;
+let upstreamUp = false;
+const traffic = []; // every MCP message the proxy saw, for the console and the milestones
+const seen = new Set(); // a reconnecting tab gets the recent messages again; skip repeats
 const snapshot = () => ({
   phase: state.phase,
   phaseName: phaseInfo(config, state.phase).name,
@@ -201,26 +211,66 @@ const snapshot = () => ({
   mcpCalls: state.mcpCalls,
 });
 
+/** Feed an event to the milestone tracker and celebrate anything it completes. */
+function observe(event) {
+  const finished = tracker.observe(event);
+  if (!finished.length) return;
+  state.productMilestones = tracker.done;
+  for (const m of finished) {
+    queueModal({ who: 'manager', title: 'Product milestone reached', text: `"${m.title}" is done. Your manager says: ${m.reaction}` });
+    say(`Product milestone: ${m.title}`);
+  }
+  $('open-milestones').classList.add('fresh');
+  renderMilestonesIfOpen();
+}
+
 const bridge = connectBridge({
   snapshot,
   status(up) { bridgeUp = up; },
+  upstream(up) { upstreamUp = !!up; },
   traffic(e) {
-    // Hook for the protocol console (docs/protocol-console.md): every MCP
-    // exchange the server sees lands here. For now, keep a log and show tool calls.
-    (window.game.traffic ??= []).push(e);
-    if (e.tool) say(`MCP: Claude called ${e.tool}.`);
+    const key = `${e.at}-${e.seq}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    traffic.push(e);
+    if (traffic.length > 400) traffic.shift();
+    observe({ type: 'rpc', ...e });
+    if (e.method === 'tools/call' && e.kind === 'request') say(`MCP: Claude called ${e.body?.params?.name}.`);
+    renderConsoleIfOpen();
   },
   command(cmd) {
     if (cmd.type === 'status') return { ok: true, state: snapshot() };
     if (cmd.type !== 'burn') return { ok: false, error: 'unknown-command' };
-    const r = mcpBurn(config, state);
-    if (!r.ok) return { ok: false, error: 'locked' };
+    const r = mcpBurn(config, state, cmd.amount);
+    if (!r.ok) return { ok: false, error: r.error };
     view.mcpBurned(r.burned, now());
     queueMilestones(r.milestones);
-    if (cmd.reason) say(`Claude burned ${fmt(r.burned)} credits on: ${cmd.reason}`);
+    if (cmd.reason) say(`Your server burned ${fmt(r.burned)} credits on: ${cmd.reason}`);
+    observe({ type: 'burn', amount: r.burned });
     return { ok: true, burned: r.burned, state: snapshot() };
   },
 });
+
+// ---- Product Milestones and the protocol console -------------------------------------
+
+const open = (id) => $(id).classList.remove('hidden');
+const shut = (id) => $(id).classList.add('hidden');
+const isOpen = (id) => !$(id).classList.contains('hidden');
+function renderMilestonesIfOpen() { if (isOpen('milestones')) renderMilestones($('milestones-list'), tracker.done, mcpUnlocked(config, state)); }
+let consoleDirty = false;
+function renderConsoleIfOpen() { consoleDirty = isOpen('console'); }
+$('open-milestones').addEventListener('click', () => {
+  $('open-milestones').classList.remove('fresh');
+  $('milestones-intro').textContent = 'Management has suggestions for the product. Each is a lesson in disguise: do it with your own MCP server and the game will notice.';
+  renderMilestones($('milestones-list'), tracker.done, mcpUnlocked(config, state));
+  open('milestones');
+});
+$('milestones-close').addEventListener('click', () => shut('milestones'));
+$('open-console').addEventListener('click', () => { renderConsole($('console-list'), traffic); open('console'); });
+$('console-close').addEventListener('click', () => shut('console'));
+for (const id of ['milestones', 'console']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) shut(id); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut('milestones'); shut('console'); } });
+setInterval(() => { if (consoleDirty) { consoleDirty = false; renderConsole($('console-list'), traffic); } }, 400);
 
 // ---- loop --------------------------------------------------------------------
 
@@ -284,13 +334,18 @@ function renderHud() {
 
   const unlocked = mcpUnlocked(config, s);
   view.rackOnline = unlocked ? bridgeUp : null;
-  $('mcp-status').textContent = !unlocked ? 'Locked' : bridgeUp ? 'Server online' : 'Server offline';
+  $('mcp-status').textContent = !unlocked ? 'Locked' : bridgeUp ? 'Online' : 'Offline';
+  $('mcp-upstream').textContent = !unlocked ? '-' : upstreamUp ? 'Online' : 'Offline';
   $('mcp-calls').textContent = fmt(s.mcpCalls);
+  $('console-count').textContent = `${fmt(traffic.length)} messages`;
+  $('milestones-count').textContent = `${tracker.done.filter((id) => ACTIVE_MILESTONES.some((m) => m.id === id)).length} of ${ACTIVE_MILESTONES.length} done`;
   $('mcp-help').textContent = !unlocked
-    ? `Closing ${phaseInfo(config, config.mcp.unlockPhase).name} funds the MCP server.`
-    : bridgeUp
-      ? 'Ask Claude Code to burn credits. See docs/mcp-server.md if it can\'t find the server.'
-      : 'Run "npm run server" and add it to Claude Code (docs/mcp-server.md).';
+    ? `Closing ${phaseInfo(config, config.mcp.unlockPhase).name} funds the MCP server. You write it.`
+    : !bridgeUp
+      ? 'The game server is not running. Run "npm start" in the game repo.'
+      : !upstreamUp
+        ? `Your MCP server isn't answering at ${config.mcp.upstream}. Start it (docs/mcp-server.md).`
+        : 'Ask Claude Code to use your tools. Product Milestones lists what management wants.';
 
   $('unlocked').textContent = phase.unlocks;
   const next = phaseInfo(config, s.phase + 1);

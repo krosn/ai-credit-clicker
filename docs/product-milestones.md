@@ -1,6 +1,6 @@
 # Product Milestones
 
-**Phase:** 2 onward  ·  **Status:** in progress (phase 2 list implemented as it lands; see [task 0011](design/tasks/0011-phase2-redesign-progress.md))
+**Phase:** 2 onward  ·  **Status:** phase 2 list implemented; real Claude Code verification pending ([task 0011](design/tasks/0011-phase2-redesign-progress.md))
 
 ## What it is
 

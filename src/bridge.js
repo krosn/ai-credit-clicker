@@ -12,7 +12,7 @@ const SILENCE_MS = 35000; // the server sends a heartbeat every 15s
 /**
  * handlers.command(cmd) -> result object (sent back to the server)
  * handlers.snapshot() -> state summary
- * handlers.traffic(entry), handlers.status(connected)
+ * handlers.traffic(entry), handlers.status(connected), handlers.upstream(up)
  */
 export function connectBridge(handlers) {
   const post = (path, body) =>
@@ -45,7 +45,8 @@ export function connectBridge(handlers) {
   function open() {
     if (closed) return;
     es = new EventSource(`${base}/events`);
-    es.addEventListener('hello', () => { delay = MIN_DELAY; heard(); handlers.status(true); pushState(); });
+    es.addEventListener('hello', (e) => { delay = MIN_DELAY; heard(); handlers.status(true); handlers.upstream?.(JSON.parse(e.data).upstreamUp); pushState(); });
+    es.addEventListener('upstream', (e) => { heard(); handlers.upstream?.(JSON.parse(e.data).up); });
     es.addEventListener('ping', heard);
     // Browsers retry some errors themselves but give up on others, so always
     // take over: a fresh connection after our own backoff.
