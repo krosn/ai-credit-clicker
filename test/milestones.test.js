@@ -72,6 +72,16 @@ describe('tracker', () => {
   });
 });
 
+describe('milestone pop-ups', () => {
+  it('every active milestone has a short statement of what was done and a reaction', () => {
+    for (const m of ACTIVE_MILESTONES) {
+      expect(m.did, m.id).toBeTruthy();
+      expect(m.did.length, m.id).toBeLessThan(50);
+      expect(m.reaction, m.id).toBeTruthy();
+    }
+  });
+});
+
 describe('annotations', () => {
   it('explain whether a tools/call carried a progress token', () => {
     const call = (params) => ({ dir: 'c2s', kind: 'request', method: 'tools/call', body: { params } });
