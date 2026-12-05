@@ -36,7 +36,7 @@ body[data-stage="2"] {
 body[data-stage="2"] .hud { border-bottom-color: #3b82f6; }
 body[data-stage="2"] .score .value {
   font-family: 'Inter', system-ui, sans-serif; font-weight: 800; font-size: 44px; letter-spacing: -0.03em; line-height: 1.15;
-  color: #0f172a; text-shadow: none; font-variant-numeric: tabular-nums;
+  color: #2563eb; text-shadow: none; font-variant-numeric: tabular-nums;
 }
 body[data-stage="2"] .meter { background: #dbe4f0; border: 2px solid #94a3b8; }
 body[data-stage="2"] .meter-text { color: #fff; text-shadow: 1px 1px 0 rgba(15, 23, 42, 0.6); }
