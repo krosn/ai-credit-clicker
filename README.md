@@ -1,0 +1,19 @@
+# AI Credit Clicker
+
+An idle/clicker browser game where your goal is to burn AI credits and rack up the biggest bill you can.
+
+It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlocks a new way to automate the burning, and each one teaches a new concept:
+
+1. **Manual burn**: click to spend credits, buy upgrades.
+2. **MCP server**: the game exposes an MCP server, so your AI client (e.g. Claude) can burn credits for you on request.
+3. **Custom MCP client**: write your own client that calls the server faster (timers, batching, and more).
+4. **Authorized tools**: unlock higher-power tools that require OAuth authorization before you can call them.
+5. **Bonus: external servers**: connect additional MCP servers (with cross-app access / XAA) that keep burning credits once linked.
+
+## Status
+
+Early planning. No game code yet.
+
+## Playing
+
+Clone this repo to run the game. Keep the clients and configs you build in a separate "player" workspace so the game itself stays clean.
