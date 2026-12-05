@@ -1,0 +1,84 @@
+:root {
+  --bg: #181425;
+  --panel: #262b44;
+  --edge: #3a4466;
+  --text: #ead4aa;
+  --dim: #8b9bb4;
+  --gold: #fee761;
+  --orange: #f77622;
+  --red: #e43b44;
+  --green: #63c74d;
+  --blue: #0099db;
+  font-family: 'Press Start 2P', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font-size: 12px; line-height: 1.6; image-rendering: pixelated; }
+button { font: inherit; color: inherit; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+.hud {
+  display: flex; gap: 24px; align-items: stretch;
+  padding: 12px 16px; background: var(--panel); border-bottom: 4px solid var(--edge);
+}
+.label { color: var(--dim); font-size: 10px; text-transform: uppercase; }
+.score .value { font-size: 28px; color: var(--gold); text-shadow: 3px 3px 0 #9e2835; line-height: 1.3; }
+.score { min-width: 260px; }
+.sub { font-size: 10px; color: var(--dim); margin-top: 4px; }
+.budget { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+.meter {
+  position: relative; height: 28px; margin-top: 6px;
+  background: var(--bg); border: 4px solid var(--edge);
+}
+.meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--green); transition: width 0.2s linear; }
+.meter.low .fill { background: var(--orange); }
+.meter.over { border-color: var(--red); animation: blink 1s steps(2) infinite; }
+.meter.over .fill { background: var(--red); }
+.meter-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; text-shadow: 2px 2px 0 var(--bg); }
+@keyframes blink { 50% { border-color: var(--orange); } }
+
+main { flex: 1; display: flex; min-height: 0; }
+.office { position: relative; flex: 1; min-width: 0; }
+#office { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 8px; color: var(--dim); pointer-events: none; }
+
+.panel {
+  width: 300px; padding: 12px 16px; background: var(--panel); border-left: 4px solid var(--edge);
+  display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+}
+.panel h2 { font-size: 12px; color: var(--gold); margin: 8px 0 0; font-weight: normal; }
+.row { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; }
+.right { text-align: right; }
+.small { font-size: 8px; color: var(--dim); margin: 0; }
+.spacer { flex: 1; }
+
+.btn {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px; text-align: left;
+  background: var(--blue); border: 4px solid #124e89; box-shadow: 0 4px 0 var(--bg); cursor: pointer;
+}
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.btn:disabled { background: var(--edge); border-color: var(--edge); color: var(--dim); cursor: not-allowed; }
+.btn-gold { background: var(--orange); border-color: #9e2835; color: var(--bg); }
+.btn-gold:not(:disabled) { animation: pulse 0.8s steps(2) infinite; }
+@keyframes pulse { 50% { background: var(--gold); } }
+.btn-title { font-size: 12px; }
+.btn-sub { font-size: 8px; }
+.progress { display: block; height: 6px; background: var(--bg); }
+.progress span { display: block; height: 100%; width: 0; background: var(--gold); }
+
+.ticker { font-size: 8px; color: var(--dim); border-top: 4px solid var(--edge); padding-top: 8px; min-height: 48px; }
+.link { background: none; border: none; color: var(--dim); font-size: 8px; text-decoration: underline; cursor: pointer; align-self: flex-start; padding: 0; }
+
+.modal { position: fixed; inset: 0; background: rgba(24, 20, 37, 0.75); display: flex; align-items: center; justify-content: center; }
+.modal.hidden { display: none; }
+.modal-box {
+  display: flex; gap: 20px; align-items: flex-start; max-width: 560px; padding: 20px;
+  background: var(--panel); border: 4px solid var(--gold); box-shadow: 8px 8px 0 var(--bg);
+}
+#portrait { width: 128px; height: 128px; border: 4px solid var(--edge); flex: none; }
+.modal-box h3 { margin: 0 0 12px; font-size: 14px; color: var(--gold); font-weight: normal; }
+.modal-box p { margin: 0 0 16px; font-size: 11px; line-height: 1.8; }
+.modal-box .btn { width: auto; display: inline-block; padding: 8px 20px; }

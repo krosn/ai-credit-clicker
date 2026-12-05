@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Credit Clicker</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%23262b44'/><rect x='1' y='1' width='6' height='4' fill='%23f77622'/><rect x='3' y='2' width='2' height='2' fill='%23fee761'/><rect x='3' y='5' width='2' height='2' fill='%238b9bb4'/></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="hud">
+        <div class="score">
+          <div class="label">Total spend</div>
+          <div class="value" id="total">0</div>
+          <div class="sub"><span id="rate">1</span> credits/s</div>
+        </div>
+        <div class="budget">
+          <div class="label"><span id="phase-name">Management budget</span></div>
+          <div class="meter" id="meter"><div class="fill" id="meter-fill"></div><div class="meter-text" id="meter-text"></div></div>
+          <div class="sub" id="budget-note">Management wants it all used.</div>
+        </div>
+      </header>
+
+      <main>
+        <section class="office">
+          <canvas id="office" aria-label="The office. Click to burn credits, drag to pan, scroll to zoom."></canvas>
+          <div class="hint">Click to burn · drag to pan · scroll to zoom</div>
+        </section>
+
+        <aside class="panel">
+          <h2>Headcount</h2>
+          <div class="row"><span>Workers</span><span id="workers">1</span></div>
+          <div class="row"><span>Office</span><span id="grid">1×1</span></div>
+          <button id="hire" class="btn">
+            <span class="btn-title">Hire a worker</span>
+            <span class="btn-sub" id="hire-sub">Burn 10 more credits</span>
+            <span class="progress"><span id="hire-progress"></span></span>
+          </button>
+          <p class="small" id="hire-explain">Show management you've used the budget to justify more headcount. Each worker burns 1 credit/s.</p>
+
+          <h2>Funding</h2>
+          <div class="row"><span>Unlocked</span><span id="unlocked" class="right">Manual clicking</span></div>
+          <button id="next-phase" class="btn btn-gold" disabled>
+            <span class="btn-title" id="next-title">Pitch for Series A</span>
+            <span class="btn-sub" id="next-sub">Use up the budget first</span>
+          </button>
+
+          <div class="spacer"></div>
+          <div class="ticker" id="ticker"></div>
+          <button id="reset" class="link">Reset game</button>
+        </aside>
+      </main>
+
+      <div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+        <div class="modal-box">
+          <canvas id="portrait" width="128" height="128"></canvas>
+          <div>
+            <h3 id="modal-title"></h3>
+            <p id="modal-text"></p>
+            <button class="btn" id="modal-ok">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

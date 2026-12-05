@@ -1,6 +1,6 @@
 # Game design
 
-**Phase:** all  ·  **Status:** planned
+**Phase:** all  ·  **Status:** phase 1 implemented
 
 The core look, story and loop of the game. The MCP and auth phases (see the root README) plug into this loop as new ways to burn faster.
 
@@ -35,10 +35,24 @@ Meaningful debt milestones are marked by a reaction scene, escalating in order:
 
 - Besides clicking, you can add more workers. Each one takes a cubicle in a grid.
 - Each worker **burns 1 credit per second** on their own, so spend grows linearly with headcount.
-- Workers have no purchase price. Their only cost is what they burn, which drains the budget.
+- Hiring is gated by usage (see "Hiring" below). Workers drain the budget only through what they burn.
 - The grid grows Fibonacci-style each time you fill it and buy one more worker: 1×1, 2×2, 3×3, 5×5, 8×8, and so on.
 - Each time the grid grows, the camera **zooms out** to fit it.
 - The player can also **scroll to zoom** in and out and **drag to pan** around the office.
+
+## Hiring
+
+*Guess, flagged for Kevin:* Kevin said workers become purchasable "after you show you've used part of your budget" and priced 10, 20, 50, 100, 250, 500. We read that as: the price is in **usage**, meaning credits burned since your last hire. Hiring spends that usage but doesn't charge the budget (the budget still only drains by burning). So the first hire needs 10 credits of burn, the second another 20, and so on. Set `hireMode: 'budget'` in `src/config.js` to try the other reading, where a hire charges the budget directly.
+
+All the numbers live in [`src/config.js`](../src/config.js): the price steps (`workerCost.steps`), what happens after the list ends (`thenMultiply`, `roundTo`), click and worker burn amounts, the budget for each round, and the shock milestone thresholds.
+
+Other choices made for the first version (also easy to change):
+
+- Your own cubicle counts as worker 1, so a 2×2 grid holds you plus 3 workers.
+- Clicks burn a fixed 1 credit and workers don't multiply them.
+- Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
+- Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
+- The game saves to `localStorage` every few seconds. Phases 2 and up are shown as "coming soon" unlock text only.
 
 ## How this ties to the learning phases
 
@@ -61,11 +75,10 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 
 ## Open questions
 
-1. **Clicks vs. workers.** Workers now burn 1/s on their own. We read this as replacing the earlier "workers multiply each click" idea, so a click burns a fixed amount. Is that right?
-2. **What limits hiring?** If workers are free, what stops the player adding hundreds at once? A cooldown, a headcount cap per phase, or upgrades that raise the cap?
-3. **Shock milestone triggers.** Are the shock scenes tied to phase changes, total-spend thresholds, or how far into debt you go?
-4. **Grid details.** Does the 2×2 grid include your own cubicle (so 4 cubicles = you + 3 workers)?
-5. **Visuals of automation.** How do MCP clients, Claude Code and external servers show up in the office? New kinds of workers, devices on desks, something else?
+1. **Hiring cost reading.** Is "usage since the last hire" right, or should hires charge the budget? (See Hiring.)
+2. **Shock milestone triggers.** Spend thresholds for now. Tie them to phase changes or debt depth instead?
+3. **Visuals of automation.** How do MCP clients, Claude Code and external servers show up in the office? New kinds of workers, devices on desks, something else?
+4. **Pacing.** Is the cost curve and the 1,000 / 25,000 budgets fun? Tune in `src/config.js` after a play session.
 
 ## Related
 

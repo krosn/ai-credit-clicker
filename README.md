@@ -12,8 +12,18 @@ It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlo
 
 ## Status
 
-Early planning. No game code yet. Plans, decisions and open tasks live in [`docs/`](docs/).
+Phase 1 (manual burning, workers, funding rounds) is playable. Phases 2 and up are planned. Plans, decisions and open tasks live in [`docs/`](docs/).
 
 ## Playing
+
+Needs Node 20+ and npm (no Docker).
+
+```sh
+npm install
+npm run dev     # open the printed localhost URL
+npm test        # game logic tests
+```
+
+Tune the feel (prices, budgets, milestones) in `src/config.js`.
 
 Clone this repo to run the game. Keep the clients and configs you build in a separate "player" workspace so the game itself stays clean.

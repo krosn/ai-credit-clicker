@@ -29,3 +29,4 @@ When a task is finished, set its status to `Done`, add a line on the outcome (an
 | [0005](0005-keycloak-side-by-side.md) | Try Keycloak side by side with `oidc-provider` | 4 | Todo (later) |
 | [0006](0006-refine-visual-theme.md) | Refine the visual theme | all | Todo (later) |
 | [0007](0007-humor-and-feel.md) | Define the game's humor and feel | all | Todo (later) |
+| [0008](0008-tune-phase1-pacing.md) | Tune phase 1 pacing and confirm the hiring reading | 1 | Todo |

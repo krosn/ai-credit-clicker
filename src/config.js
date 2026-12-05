@@ -1,0 +1,85 @@
+// All the numbers that shape how the game feels, in one place.
+// Tweak these freely; the game logic reads everything from here.
+
+export const config = {
+  // Credits burned by one click on the office.
+  creditsPerClick: 1,
+
+  // Credits each worker burns per second, on their own.
+  creditsPerWorkerPerSecond: 1,
+
+  // Workers you start the game with (your own cubicle counts as one).
+  startingWorkers: 1,
+
+  // What it takes to hire the next worker.
+  //
+  // The price is in "usage": credits you have burned since your last hire.
+  // Management wants to see you use the budget before approving more
+  // headcount, so a hire spends that usage. The budget itself isn't charged.
+  //
+  // Set hireMode to "budget" to make hires charge the budget instead
+  // (the hire counts toward total spend, and needs that much budget left).
+  hireMode: 'usage',
+
+  // The cost curve for hire number 1, 2, 3, ... (not counting your start
+  // workers). `steps` lists the first prices; after the list runs out, each
+  // price is the previous one times `thenMultiply`, rounded to `roundTo`
+  // significant digits so the numbers stay readable.
+  workerCost: {
+    steps: [10, 20, 50, 100, 250, 500, 1000, 2500, 5000, 10000],
+    thenMultiply: 2.5,
+    roundTo: 2,
+  },
+
+  // Budgets, one per phase. Burn through a budget (it can go negative) and
+  // you can start the next phase, which resets the budget to the next amount.
+  phases: [
+    { name: 'Management budget', budget: 1_000, unlocks: 'Manual clicking and workers' },
+    { name: 'Series A', budget: 25_000, unlocks: 'MCP server via Claude Code (coming soon)' },
+    { name: 'Series B', budget: 250_000, unlocks: 'Your own MCP client (coming soon)' },
+    { name: 'Series C', budget: 2_500_000, unlocks: 'Authorized tools (coming soon)' },
+    { name: 'Series D', budget: 25_000_000, unlocks: 'External servers with XAA (coming soon)' },
+  ],
+  // Rounds after the last listed phase: Series E, F, ... with budget times this.
+  laterPhaseBudgetMultiplier: 10,
+
+  // Shock milestones, triggered once when total spend reaches `totalSpend`.
+  // `who` picks the portrait drawn in the popup.
+  milestones: [
+    {
+      id: 'manager',
+      who: 'manager',
+      totalSpend: 1_000,
+      title: 'Your manager',
+      text: "Wait, the whole AI budget? Already?! ...I mean, great initiative. I'll ask finance for more.",
+    },
+    {
+      id: 'ceo',
+      who: 'ceo',
+      totalSpend: 20_000,
+      title: 'The CEO',
+      text: 'I just saw the invoice. Twenty thousand credits?! ...Is this what they mean by "AI-first"?',
+    },
+    {
+      id: 'investors',
+      who: 'investors',
+      totalSpend: 250_000,
+      title: 'Your investors',
+      text: "We've never seen a burn rate like this. We're horrified. We're also doubling down.",
+    },
+    {
+      id: 'founders',
+      who: 'founder',
+      totalSpend: 2_500_000,
+      title: 'The AI founders',
+      text: "Congratulations on trailblazing! Nobody has used our product this hard. We'd like to invest.",
+    },
+  ],
+
+  // Grid side lengths. The office grows to the next size when it's full and
+  // you hire one more worker. After the list, sizes keep following Fibonacci.
+  gridSizes: [1, 2, 3, 5, 8],
+
+  // How often the game saves to localStorage, in seconds.
+  autosaveSeconds: 5,
+};
