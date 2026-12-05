@@ -405,7 +405,7 @@ function renderHud(dt) {
   const phase = phaseInfo(config, s.phase);
   const shownTotal = smoothTotal(s.totalSpend, dt);
   const shownBudget = smoothBudget(s.budget, dt);
-  $('total').textContent = fmt(shownTotal);
+  $('total').textContent = `$${fmt(shownTotal)}`;
   $('click-value').textContent = `Each click burns ${compact(clickValue(config, s))} credit${clickValue(config, s) === 1 ? '' : 's'}.`;
   $('rate').textContent = compact(burnRate(config, s));
   $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
