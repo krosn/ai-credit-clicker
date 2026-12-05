@@ -32,14 +32,12 @@ export function phaseInfo(cfg, i) {
   };
 }
 
-/** Side length of the office grid needed to seat `workers` people. */
+/**
+ * Side length of the office grid needed to seat `workers` people. It grows one
+ * step per side whenever the square is full and you hire one more: 1x1, 2x2, 3x3, 4x4, ...
+ */
 export function gridSizeFor(cfg, workers) {
-  const sizes = [...cfg.gridSizes];
-  while (sizes[sizes.length - 1] ** 2 < workers) {
-    const n = sizes.length;
-    sizes.push(sizes[n - 1] + sizes[n - 2]);
-  }
-  return sizes.find((s) => s * s >= workers);
+  return Math.max(1, Math.ceil(Math.sqrt(workers)));
 }
 
 /**
@@ -102,8 +100,10 @@ export function mcpBurn(cfg, s, amount) {
   if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
     return { ok: false, error: 'bad-amount', burned: 0, milestones: [] };
   }
+  // Like clicks, a call is worth more as worker upgrades raise the per-worker rate.
+  const burned = amount * (workerRate(cfg, s) / cfg.creditsPerWorkerPerSecond);
   s.mcpCalls += 1;
-  return { ok: true, burned: amount, milestones: burn(cfg, s, amount) };
+  return { ok: true, burned, milestones: burn(cfg, s, burned) };
 }
 
 /** Advance time by `dt` seconds. Returns milestones newly reached. */

@@ -33,22 +33,24 @@ export const config = {
   //
   // `costs` lists the price of each purchase in order, so its length is how
   // many times it can be bought. ALL PRICES ARE GUESSES (Kevin didn't give
-  // any): tune them after a play session.
+  // any): tune them after a play session. They were raised on 2026-12-05
+  // (roughly cost x (cost/50)^0.25) because the first multipliers made the
+  // game run away; see docs/game-design.md, "Pacing".
   upgrades: {
     training: {
       name: 'AI Training',
       addPerLevel: 1, // +1 credit/s per worker per level
-      costs: [50, 200, 800, 3_000, 10_000], // 5 levels
+      costs: [50, 280, 1_600, 8_300, 38_000], // 5 levels
     },
     frontier: {
       name: 'Adopt Frontier model',
       multiplyPerLevel: 2, // x2 per level
-      costs: [1_000, 5_000, 20_000, 75_000, 250_000, 1_000_000, 4_000_000, 15_000_000, 60_000_000, 250_000_000], // 10 levels
+      costs: [2_100, 16_000, 89_000, 470_000, 2_100_000, 12_000_000, 67_000_000, 350_000_000, 2_000_000_000, 12_000_000_000], // 10 levels
     },
     autoApprove: {
       name: 'Enable Auto-approve',
       multiply: 10, // x10, once
-      costs: [5_000_000],
+      costs: [89_000_000],
     },
     // AI-Software Development Life Cycle. You start at L1 (no bonus); each
     // purchase moves up one level, so L2 to L5 cost `costs[0..3]`.
@@ -58,7 +60,7 @@ export const config = {
       // Share of cubicles whose human has been replaced by AI at L1..L5. Those
       // cubicles show an empty chair and dim light, but the computer keeps burning.
       replacedShare: [0, 0, 0.1, 0.2, 0.33],
-      costs: [25_000, 1_000_000, 30_000_000, 1_000_000_000],
+      costs: [120_000, 12_000_000, 830_000_000, 67_000_000_000],
     },
   },
 
@@ -88,14 +90,14 @@ export const config = {
   // Budgets, one per phase. Burn through a budget (it can go negative) and
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
-    { name: 'Management budget', budget: 1_000, unlocks: 'Manual clicking and workers' },
-    { name: 'Series A', budget: 25_000, unlocks: 'MCP server via Claude Code' },
-    { name: 'Series B', budget: 250_000, unlocks: 'Your own MCP client (coming soon)' },
-    { name: 'Series C', budget: 2_500_000, unlocks: 'Authorized tools (coming soon)' },
-    { name: 'Series D', budget: 25_000_000, unlocks: 'External servers with XAA (coming soon)' },
+    { name: 'Management budget', budget: 15_000, unlocks: 'Manual clicking and workers' },
+    { name: 'Series A', budget: 2_000_000, unlocks: 'MCP server via Claude Code' },
+    { name: 'Series B', budget: 500_000_000, unlocks: 'Your own MCP client (coming soon)' },
+    { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'Authorized tools (coming soon)' },
+    { name: 'Series D', budget: 10_000_000_000_000_000, unlocks: 'External servers with XAA (coming soon)' },
   ],
   // Rounds after the last listed phase: Series E, F, ... with budget times this.
-  laterPhaseBudgetMultiplier: 10,
+  laterPhaseBudgetMultiplier: 1000,
 
   // Shock milestones, triggered once when total spend reaches `totalSpend`.
   // `who` picks the portrait drawn in the popup.
@@ -103,36 +105,32 @@ export const config = {
     {
       id: 'manager',
       who: 'manager',
-      totalSpend: 1_000,
+      totalSpend: 15_000,
       title: 'Your manager',
       text: "Wait, the whole AI budget? Already?! ...I mean, great initiative. I'll ask finance for more.",
     },
     {
       id: 'ceo',
       who: 'ceo',
-      totalSpend: 20_000,
+      totalSpend: 2_000_000,
       title: 'The CEO',
-      text: 'I just saw the invoice. Twenty thousand credits?! ...Is this what they mean by "AI-first"?',
+      text: 'I just saw the invoice. Two million credits?! ...Is this what they mean by "AI-first"?',
     },
     {
       id: 'investors',
       who: 'investors',
-      totalSpend: 250_000,
+      totalSpend: 500_000_000,
       title: 'Your investors',
       text: "We've never seen a burn rate like this. We're horrified. We're also doubling down.",
     },
     {
       id: 'founders',
       who: 'founder',
-      totalSpend: 2_500_000,
+      totalSpend: 10_000_000_000_000,
       title: 'The AI founders',
       text: "Congratulations on trailblazing! Nobody has used our product this hard. We'd like to invest.",
     },
   ],
-
-  // Grid side lengths. The office grows to the next size when it's full and
-  // you hire one more worker. After the list, sizes keep following Fibonacci.
-  gridSizes: [1, 2, 3, 5, 8],
 
   // Phase 2: the player writes the MCP server. Claude Code connects to the game
   // (http://localhost:<port>/mcp); the game forwards to the player's server and

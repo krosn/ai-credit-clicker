@@ -22,7 +22,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
                                                    game :3939/api/burn, /api/state
 ```
 
-- **Your server** (`starter/phase2-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits.
+- **Your server** (`starter/phase2-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits. The credits actually burned are your `amount` times the player's upgrade multiplier (the same one that boosts clicks), so `burned` in the response can be bigger than `amount`.
 - **The game's proxy** forwards everything under `/mcp` (and `/.well-known/*`) to `mcp.upstream`, unchanged, and keeps a copy of each message for the console. If your server is down, Claude Code gets a clear error and the game shows "Your server: offline".
 - The browser stays the owner of game state. The game API relays burns to the open tab over the existing event stream; if no tab is open it answers `503`.
 - Only `127.0.0.1` is bound, and non-local `Host`/`Origin` get a `403` (DNS rebinding guard). There is no auth yet; phase 4 adds it to *your* server.

@@ -36,7 +36,7 @@ Meaningful debt milestones are marked by a reaction scene, escalating in order:
 - Besides clicking, you can add more workers. Each one takes a cubicle in a grid.
 - Each worker **burns 1 credit per second** on their own (before upgrades, see below), so spend grows linearly with headcount.
 - Hiring is gated by usage (see "Hiring" below). Workers drain the budget only through what they burn.
-- The grid grows Fibonacci-style each time you fill it and buy one more worker: 1×1, 2×2, 3×3, 5×5, 8×8, and so on.
+- The grid grows one step per side each time you fill it and hire one more worker: 1×1, 2×2, 3×3, 4×4, 5×5, and so on (it holds 1, 4, 9, 16, 25 workers). It was Fibonacci-sized (1, 2, 3, 5, 8) at first, but the jumps left the office feeling empty.
 - Each time the grid grows, the camera **zooms out** to fit it.
 - The player can also **scroll to zoom** in and out and **drag to pan** around the office.
 
@@ -77,9 +77,17 @@ Other choices made for the first version (also easy to change):
 
 - You start with 0 workers. You burn by clicking a monitor-style "click to burn" button on your desk (the office itself isn't clickable, so pan and zoom never burn by accident). The grid only holds hired workers, so a 2×2 grid is 4 workers.
 - Clicks burn 1 credit at the start, and headcount doesn't multiply them. Worker burn-rate upgrades (training, frontier, auto-approve, ASDLC) scale clicks by the same factor: a click is worth `creditsPerClick` times the per-worker rate over its base. Your monitor's prompt cycles through the `deskPrompts` list in `src/config.js` on each click.
-- Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
+- Shock scenes trigger at total-spend thresholds (15,000 / 2 million / 500 million / 10 trillion), set to land near the end of each round, not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
 - The game saves to `localStorage` every few seconds. Phase 2 (the MCP server) is implemented, see [MCP server](mcp-server.md). Phases 3 and up are shown as "coming soon" unlock text only.
+
+## Pacing
+
+Kevin found the game ran away once the first few multipliers were bought, so on 2026-12-05 budgets and upgrade prices were raised. The budgets are now 15,000 (management), 2 million (Series A), 500 million (Series B), 10 trillion (Series C), 10 quadrillion (Series D), then 1,000 times more each round. Upgrade prices went up by roughly cost × (cost / 50)^0.25 (so the first ones barely changed and the late ones are several times dearer).
+
+To pick the numbers, a simple script played the game like a fairly keen player: 4 clicks a second, always buying the hire or upgrade with the best extra burn per usage spent. Without ever using MCP it took about 5 minutes to burn the management budget, about 25 minutes for Series A, about 17 for Series B and about 10 for Series C. Real players will be slower or faster, so treat these as a starting point.
+
+**MCP burns scale with upgrades, like clicks.** A call to the game's burn API burns `amount × (per-worker rate ÷ base rate)`, so training, frontier, auto-approve and ASDLC all boost it. The cap (`mcp.maxBurnPerCall`) applies to the requested amount before the multiplier. Series A's budget is large enough that clicking and workers alone take a long time, while a few hundred MCP calls at the cap finish it. Without that scaling, a flat 1,000 per call would be negligible next to multiplied worker rates.
 
 ## How this ties to the learning phases
 
@@ -105,7 +113,7 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 1. **Hiring cost reading.** Is "usage since the last hire" right, or should hires charge the budget? (See Hiring.)
 2. **Shock milestone triggers.** Spend thresholds for now. Tie them to phase changes or debt depth instead?
 3. **Visuals of automation.** How do MCP clients, Claude Code and external servers show up in the office? New kinds of workers, devices on desks, something else?
-4. **Pacing.** Is the cost curve and the 1,000 / 25,000 budgets fun? Tune in `src/config.js` after a play session.
+4. **Pacing.** See "Pacing" below. Tune in `src/config.js` after a play session.
 
 ## Related
 

@@ -172,7 +172,7 @@ describe('the reference server through the proxy', () => {
   let r, game, state, client;
   beforeEach(async () => {
     r = await rig(() => buildReference({ batchDelayMs: 5 }));
-    state = createState(config); state.phase = 1; state.budget = 25_000;
+    state = createState(config); state.phase = 1; state.budget = 2_000_000;
     game = await fakeGame(r.base, state);
   });
   afterEach(async () => { await client?.close().catch(() => {}); game.close(); await r.close(); });
