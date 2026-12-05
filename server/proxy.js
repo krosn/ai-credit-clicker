@@ -37,25 +37,25 @@ export function createProxy({ upstream, onMessage, passAuth = false }) {
   const emit = (e) => onMessage({ seq: ++seq, at: Date.now(), ...e });
 
   /** Record one JSON-RPC message. `dir` is who sent it: c2s (client to server) or s2c. */
-  function record(dir, session, msg, status) {
+  function record(dir, session, msg, status, http) {
     if (!msg || typeof msg !== 'object') return;
     const hasId = msg.id !== undefined && msg.id !== null;
     if (msg.method) {
       const kind = hasId ? 'request' : 'notification';
       if (hasId) asked[dir].set(`${session}|${msg.id}`, { method: msg.method, at: Date.now() });
-      emit({ dir, kind, method: msg.method, rpcId: hasId ? msg.id : undefined, body: msg });
+      emit({ dir, kind, method: msg.method, rpcId: hasId ? msg.id : undefined, body: msg, http });
     } else if (hasId) {
       // A response travels the opposite way to the request it answers.
       const from = dir === 'c2s' ? 's2c' : 'c2s';
       const key = `${session}|${msg.id}`;
       const q = asked[from].get(key);
       asked[from].delete(key);
-      emit({ dir, kind: 'response', method: q?.method, rpcId: msg.id, ok: !msg.error, ms: q ? Date.now() - q.at : undefined, status, body: msg });
+      emit({ dir, kind: 'response', method: q?.method, rpcId: msg.id, ok: !msg.error, ms: q ? Date.now() - q.at : undefined, status, body: msg, http });
     }
   }
 
-  const recordAll = (dir, session, body, status) => {
-    for (const m of Array.isArray(body) ? body : [body]) record(dir, session, m, status);
+  const recordAll = (dir, session, body, status, http) => {
+    for (const m of Array.isArray(body) ? body : [body]) record(dir, session, m, status, http);
   };
   const tryJson = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
 
@@ -68,7 +68,7 @@ export function createProxy({ upstream, onMessage, passAuth = false }) {
     const isPost = req.method === 'POST';
     const parsed = isPost ? tryJson(body.toString('utf8')) : undefined;
     const isMcp = new URL(req.url, 'http://x').pathname === '/mcp';
-    if (isMcp && parsed) recordAll('c2s', session, parsed);
+    if (isMcp && parsed) recordAll('c2s', session, parsed, undefined, { line: `${req.method} ${req.url}`, headers: showHeaders(req.headers) });
 
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) {
@@ -108,7 +108,7 @@ export function createProxy({ upstream, onMessage, passAuth = false }) {
       let sse = null;
       const parts = [];
       if (isMcp && type.includes('text/event-stream')) {
-        sse = sseParser((data) => { const j = tryJson(data); if (j) recordAll('s2c', session, j, ures.statusCode); });
+        sse = sseParser((data) => { const j = tryJson(data); if (j) recordAll('s2c', session, j, ures.statusCode, { line: `HTTP ${ures.statusCode}`, headers: showHeaders(ures.headers) }); });
       }
       ures.on('data', (c) => {
         res.write(c);
@@ -116,7 +116,7 @@ export function createProxy({ upstream, onMessage, passAuth = false }) {
       });
       ures.on('end', () => {
         res.end();
-        if (parts.length) { const j = tryJson(Buffer.concat(parts).toString('utf8')); if (j) recordAll('s2c', session, j, ures.statusCode); }
+        if (parts.length) { const j = tryJson(Buffer.concat(parts).toString('utf8')); if (j) recordAll('s2c', session, j, ures.statusCode, { line: `HTTP ${ures.statusCode}`, headers: showHeaders(ures.headers) }); }
         if (isMcp && ures.statusCode >= 400 && !parts.length && !sse) {
           emit({ dir: 's2c', kind: 'http-error', status: ures.statusCode, body: { status: ures.statusCode, headers: pick(ures.headers, ['www-authenticate', 'content-type']) } });
         }
@@ -144,5 +144,10 @@ export function createProxy({ upstream, onMessage, passAuth = false }) {
 
   return { handle, probe, setUpstream };
 }
+
+// Headers as shown in the console. Credentials are cut short: this is a learning tool, but
+// a token pasted into a screenshot is still a token.
+const SECRET = new Set(['authorization', 'cookie', 'set-cookie', 'proxy-authorization']);
+const showHeaders = (h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, SECRET.has(k) ? String(v).replace(/^(\S+\s+)?(.{0,8}).*$/, (_, scheme = '', head) => `${scheme}${head}...(hidden)`) : v]));
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k]).map((k) => [k, o[k]]));

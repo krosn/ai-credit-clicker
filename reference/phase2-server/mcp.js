@@ -8,7 +8,9 @@ import * as game from '../../starter/phase2-server/game.js';
 
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
-const describe = (s) => `Budget left: ${fmt(s.budget)} credits. Total burned: ${fmt(s.totalSpend)}. Phase: ${s.phaseName}.`;
+const describe = (s) =>
+  `Budget left: ${fmt(s.budget)} credits. Total burned: ${fmt(s.totalSpend)}. Phase: ${s.phaseName}.` +
+  (s.burnRate !== undefined ? ` Burn rate: ${fmt(s.burnRate)} credits/s from ${s.workers} workers (${s.workerRate} each). Usage available to spend on purchases: ${fmt(s.usage)}.` : '');
 
 const BIG_SPEND = 500; // ask the player before burning more than this in one call
 const UNLOCK_BATCHES_AFTER = 1000; // credits burned through this session before the bonus tool appears
@@ -61,6 +63,40 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
       } catch (e) {
         return text(e.message, true);
       }
+    },
+  );
+
+  // Milestone 10: shopping. One read-only tool to see what is for sale, one to buy.
+  server.registerTool(
+    'list_purchases',
+    {
+      title: 'List purchases',
+      description: 'Lists what the player can buy with their usage (credits burned since the last purchase): a new worker and burn-rate upgrades, with price, effect and whether it is affordable now. Changes nothing.',
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      try {
+        const p = await game.getPurchases();
+        const lines = p.items.map((i) => `- ${i.id}: ${i.name} (${i.effect}), costs ${i.cost === null ? 'n/a (maxed)' : fmt(i.cost)} usage${i.affordable ? ', affordable now' : ''}`);
+        return text(`Usage available: ${fmt(p.usage)}.\n${lines.join('\n')}`);
+      } catch (e) { return text(e.message, true); }
+    },
+  );
+
+  server.registerTool(
+    'buy_upgrade',
+    {
+      title: 'Buy upgrade',
+      description: 'Buys one item from list_purchases with the burned credits ("usage"): hire a worker or raise the burn rate. Call list_purchases first to see ids and prices; fails if it cannot be afforded.',
+      inputSchema: { id: z.enum(['hire', 'training', 'frontier', 'autoApprove', 'asdlc']).describe('Which purchase to make, as listed by list_purchases.') },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ id }) => {
+      try {
+        const r = await game.purchase(id);
+        return text(`Bought ${r.bought.name}. ${describe(r)}`);
+      } catch (e) { return text(e.message, true); }
     },
   );
 

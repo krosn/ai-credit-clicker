@@ -28,7 +28,8 @@ Progress is saved in the game's save file (`productMilestones`).
 | 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
 | 7 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
 | 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
-| 9 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
+| 9 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
+| 10 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
 
 Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
 

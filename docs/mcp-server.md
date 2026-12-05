@@ -31,8 +31,10 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 
 | Request | Response |
 | --- | --- |
-| `GET /api/state` | `{ phase, phaseName, budget, totalSpend, workers, unlocked, maxBurnPerCall }` |
+| `GET /api/state` | `{ phase, phaseName, budget, totalSpend, workers, burnRate, workerRate, usage, unlocked, maxBurnPerCall }`. `burnRate` is credits per second from all workers, `workerRate` per worker, `usage` what purchases are paid with |
 | `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
+| `GET /api/purchases` | `{ usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }`: a hire and the four upgrades, with prices |
+| `POST /api/purchase` `{ "id": "training" }` | `{ bought, usage, ...state }`, or `409` (cannot afford, or maxed), `400` unknown id, `403` still locked, `503` no game tab. Ids: `hire`, `training`, `frontier`, `autoApprove`, `asdlc` |
 
 ## Setup
 
@@ -61,6 +63,12 @@ Only Claude Code works for this phase: claude.ai and other hosted Claude apps ca
 - The 8-bit server rack floats in the upper right once the server is funded. It catches fire on each burn that arrives from your server ([`src/render/rack.js`](../src/render/rack.js)).
 - **Click the rack** (or the **MCP server & console** button on the sidebar) to open the MCP server window: the server URL, a copyable `claude mcp add` command, your server's status, the tools it lists (with descriptions and a count of successful calls each, a failed or `isError` call doesn't count) and the [protocol console](protocol-console.md).
 - **Product Milestones** (lower-left) opens the quest list.
+
+## Reading the protocol console
+
+Each row is one JSON-RPC message. Switch on **Show HTTP headers** in the window to see the request line, status and headers around it (`Authorization` and cookies are cut short). The headers are plain HTTP: MCP's own fields live in the JSON body.
+
+**Where does the progress token come from?** Not a header. If the client wants progress for a request, it puts `_meta: { progressToken: ... }` inside the request's `params`, in the JSON body (a `tools/call` row shows it under `params._meta`). Your server then sends `notifications/progress` with that same token. If a call has no `progressToken`, the client didn't ask for progress, and a server that sends progress anyway is ignored. The console says which case a call was. Whether Claude Code sends one for tool calls is something to check in your own console; some clients only do when they show a progress UI.
 
 ## Tuning
 

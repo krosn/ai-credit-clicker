@@ -62,7 +62,34 @@ describe('game API', () => {
     }
     expect(state.totalSpend).toBe(250);
     const s = await (await fetch(`${r.base}/api/state`)).json();
-    expect(s).toMatchObject({ unlocked: true, maxBurnPerCall: config.mcp.maxBurnPerCall, totalSpend: 250 });
+    expect(s).toMatchObject({ unlocked: true, maxBurnPerCall: config.mcp.maxBurnPerCall, totalSpend: 250, burnRate: 0, usage: 250 });
+  });
+});
+
+describe('game API purchases', () => {
+  let r, game, state;
+  beforeEach(async () => { r = await rig(); state = createState(config); state.phase = 1; state.workers = 2; state.usage = 60; game = await fakeGame(r.base, state); });
+  afterEach(async () => { game.close(); await r.close(); });
+  const buy = (id) => fetch(`${r.base}/api/purchase`, { method: 'POST', body: JSON.stringify({ id }) });
+
+  it('lists prices and burn rate, and buys with usage', async () => {
+    const list = await (await fetch(`${r.base}/api/purchases`)).json();
+    expect(list.usage).toBe(60);
+    expect(list.items.map((i) => i.id)).toEqual(['hire', 'training', 'frontier', 'autoApprove', 'asdlc']);
+    expect(list.items.find((i) => i.id === 'training')).toMatchObject({ cost: 50, affordable: true });
+    expect(list.items.find((i) => i.id === 'frontier').affordable).toBe(false);
+    const res = await buy('training');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.bought.id).toBe('training');
+    expect(body).toMatchObject({ usage: 10, workerRate: 2, burnRate: 4 }); // +1/s per worker, 2 workers
+  });
+
+  it('explains why a purchase failed', async () => {
+    expect((await buy('frontier')).status).toBe(409);
+    expect((await buy('nonsense')).status).toBe(400);
+    state.phase = 0;
+    expect((await buy('training')).status).toBe(403);
   });
 });
 
@@ -118,6 +145,22 @@ describe('proxy and authentication', () => {
     });
   }
 
+  it('records HTTP headers for the console, with credentials cut short', async () => {
+    const up = await fakeUpstream(200);
+    const { server } = createServer({ upstream: up.url, probeMs: 0 });
+    const base = `http://localhost:${await listen(server)}`;
+    const game = await fakeGame(base, createState(config));
+    await fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', authorization: 'Bearer abcdefghijklmnopqrstuvwxyz', 'x-demo': 'hello' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'x', _meta: { progressToken: 't1' } } }) });
+    await waitFor(() => game.traffic.length > 0);
+    const e = game.traffic[0];
+    expect(e.http.line).toBe('POST /mcp');
+    expect(e.http.headers['x-demo']).toBe('hello');
+    expect(e.http.headers.authorization).toBe('Bearer abcdefgh...(hidden)');
+    expect(JSON.stringify(e)).not.toContain('ijklmnop');
+    expect(e.body.params._meta.progressToken).toBe('t1');
+    game.close(); await closeServer(server); await up.close();
+  });
+
   it('passes 401 and discovery through once auth is on (phase 4)', async () => {
     const up = await fakeUpstream(401, { 'www-authenticate': 'Bearer resource_metadata="x"' });
     const { server } = createServer({ cfg: { ...config, mcp: { ...config.mcp, auth: true } }, upstream: up.url, probeMs: 0 });
@@ -172,7 +215,7 @@ describe('the reference server through the proxy', () => {
   let r, game, state, client;
   beforeEach(async () => {
     r = await rig(() => buildReference({ batchDelayMs: 5 }));
-    state = createState(config); state.phase = 1; state.budget = 2_000_000;
+    state = createState(config); state.phase = 1; state.budget = 2_000_000; state.workers = 3;
     game = await fakeGame(r.base, state);
   });
   afterEach(async () => { await client?.close().catch(() => {}); game.close(); await r.close(); });
@@ -198,8 +241,19 @@ describe('the reference server through the proxy', () => {
     const progress = [];
     await client.callTool({ name: 'burn_in_batches', arguments: { batches: 3, amountPerBatch: 10 } }, undefined, { onprogress: (p) => progress.push(p.progress) });
     expect(progress).toEqual([1, 2, 3]);
-    await waitFor(() => game.completed.length === 9);
-    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'prompt', 'list-changed', 'progress', 'elicitation']));
+    // shopping: the model reads the burn rate and prices, then buys an upgrade
+    const credits = await client.callTool({ name: 'get_credits', arguments: {} });
+    expect(credits.content[0].text).toContain('Burn rate: 3 credits/s'); // 3 workers x 1/s
+    const shop = await client.callTool({ name: 'list_purchases', arguments: {} });
+    expect(shop.content[0].text).toContain('training');
+    const bought = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
+    expect(bought.content[0].text).toContain('Bought AI Training');
+    expect(state.upgrades.training).toBe(1);
+    const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'asdlc' } });
+    expect(broke.isError).toBe(true);
+    expect(broke.content[0].text).toContain('afford');
+    await waitFor(() => game.completed.length === 10);
+    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
     expect(state.totalSpend).toBe(1030);
 
     // The proxy recorded both directions, with responses matched to their methods.

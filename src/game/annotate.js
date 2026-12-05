@@ -28,6 +28,17 @@ const NOTES = {
 };
 
 export function annotate(e) {
+  const base = annotateBase(e);
+  if (e.dir === 'c2s' && e.kind === 'request' && e.method === 'tools/call') {
+    const token = e.body?.params?._meta?.progressToken;
+    return token === undefined
+      ? `${base} No \`params._meta.progressToken\` in this call: the client did not ask for progress, so any notifications/progress your server sent would be ignored.`
+      : `${base} It carries \`params._meta.progressToken\` = ${JSON.stringify(token)}: the client wants progress, and your server echoes this token in each notifications/progress.`;
+  }
+  return base;
+}
+
+function annotateBase(e) {
   if (e.kind === 'http-error') {
     return e.status === 401
       ? '401 Unauthorized: the server wants a token. This is where OAuth starts (phase 4).'

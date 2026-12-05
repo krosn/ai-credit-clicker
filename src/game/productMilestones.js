@@ -33,6 +33,7 @@ export const PRODUCT_MILESTONES = [
   { id: 'prompt', phase: 2, title: "Sales wants a one-click 'spend more' button", ask: 'Package our best burning instructions so anyone can run them.', concept: 'Prompts: reusable, parameterised message templates users pick (`prompts/list`, `prompts/get`).', seen: '`prompts/get` succeeded.', reaction: 'A template for spending. We have reached the future.' },
   { id: 'list-changed', phase: 2, title: 'Premium features only for big spenders', ask: 'Unlock extra tools once a customer has spent enough.', concept: '`notifications/tools/list_changed`: the server tells the client its tool list changed.', seen: 'The server sent `list_changed` and the client then fetched `tools/list`.', reaction: 'Tiered pricing. Now we are a real company.' },
   { id: 'progress', phase: 2, title: 'Long jobs look frozen', ask: 'Customers think big jobs crashed. Show them something moving.', concept: 'Progress notifications: `notifications/progress` tied to the request by its `progressToken`.', seen: 'The server sent `notifications/progress` during a `tools/call`.', reaction: 'A progress bar. People will sit through anything with a progress bar.' },
+  { id: 'auto-purchase', phase: 2, title: 'Growth on autopilot', ask: 'Nobody has time to spend the usage on upgrades. Have the AI do the shopping.', concept: 'Tools that act on the world: list what is for sale (a read-only tool), then a tool that buys it.', seen: 'A hire or upgrade was bought through the game API during a `tools/call`.', reaction: 'It bought its own upgrades. I have never seen a budget so alive.' },
   { id: 'elicitation', phase: 2, title: 'Legal wants a human to approve big spends', ask: 'Before anything huge, ask the person if they are sure.', concept: 'Elicitation: the server asks the user a question mid-call (`elicitation/create`).', seen: 'The server sent `elicitation/create` and the client answered `accept`.', reaction: 'Legal is thrilled. Legal is always thrilled by a checkbox.' },
 
   // Teasers for the phases that aren't built yet. No checks: they only show as locked.
@@ -68,6 +69,10 @@ export function createTracker(done = []) {
         complete('first-burn', out);
         if (e.amount >= BIG_BURN && calls.some((c) => c.args && Object.keys(c.args).length > 0)) complete('big-burn', out);
       }
+      return out;
+    }
+    if (e.type === 'purchase') {
+      if (openCalls.size > 0) complete('auto-purchase', out);
       return out;
     }
     if (e.type !== 'rpc') return out;

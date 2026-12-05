@@ -195,6 +195,53 @@ export function hire(cfg, s) {
   return { ok: true, milestones };
 }
 
+/** Ids the game API accepts for purchases: a hire, and the four upgrades. */
+export const PURCHASE_IDS = ['hire', ...UPGRADE_IDS];
+
+const num = (n) => Math.floor(n).toLocaleString('en-US');
+
+function upgradeEffect(cfg, s, id) {
+  const u = cfg.upgrades[id];
+  if (id === 'training') return `+${u.addPerLevel} credit/s per worker`;
+  if (id === 'frontier') return `x${u.multiplyPerLevel} burn rate`;
+  if (id === 'autoApprove') return `x${u.multiply} burn rate`;
+  const level = s.upgrades[id];
+  const share = u.replacedShare[level + 1];
+  return `x${num(u.multipliers[level + 1])} burn rate${share ? `, AI replaces ${Math.round(share * 100)}% of staff` : ''}`;
+}
+
+/**
+ * Everything the player could buy right now, with prices. This is what the game
+ * API's GET /api/purchases returns. Purchases are paid from `usage`: credits
+ * burned since the last purchase.
+ */
+export function purchaseList(cfg, s) {
+  const hireCost = nextHireCost(cfg, s);
+  const items = [{
+    id: 'hire', name: 'Hire a worker', effect: `+1 worker, burns ${workerRate(cfg, s)} credit/s`, level: s.hires, max: null,
+    cost: hireCost, affordable: canHire(cfg, s),
+  }];
+  for (const id of UPGRADE_IDS) {
+    const { level, max, cost } = upgradeInfo(cfg, s, id);
+    items.push({
+      id, name: cfg.upgrades[id].name, effect: cost === null ? 'Maxed out' : upgradeEffect(cfg, s, id),
+      level, max, cost, affordable: canBuyUpgrade(cfg, s, id),
+    });
+  }
+  return { usage: s.usage, items };
+}
+
+/** Buy one thing by id. Returns { ok, error?, milestones } (error: unknown, maxed, cannot-afford). */
+export function purchase(cfg, s, id) {
+  if (!PURCHASE_IDS.includes(id)) return { ok: false, error: 'unknown', milestones: [] };
+  if (id === 'hire') {
+    const r = hire(cfg, s);
+    return r.ok ? { ...r, milestones: r.milestones } : { ok: false, error: 'cannot-afford', milestones: [] };
+  }
+  if (upgradeInfo(cfg, s, id).cost === null) return { ok: false, error: 'maxed', milestones: [] };
+  return buyUpgrade(cfg, s, id) ? { ok: true, milestones: [] } : { ok: false, error: 'cannot-afford', milestones: [] };
+}
+
 /** The next phase opens once the current budget is used up. */
 export function canStartNextPhase(cfg, s) {
   return s.budget <= 0;

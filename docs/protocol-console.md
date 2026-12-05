@@ -20,7 +20,7 @@ Each entry is one HTTP exchange (or one MCP message on stdio), grouped into flow
 
 ## Phase 2 MVP
 
-The game's proxy records every JSON-RPC message in both directions: client to server (requests, notifications, responses to server requests) and server to client (responses, notifications such as `list_changed` and `progress`, requests such as `elicitation/create`). Each row shows direction, method, a one-line annotation ("what just happened", from `src/game/annotate.js`) and the pretty-printed JSON. The same stream feeds [Product Milestones](product-milestones.md). Bodies of `tools/call` results are shown in full; nothing is filtered because only MCP traffic passes through the proxy.
+The game's proxy records every JSON-RPC message in both directions: client to server (requests, notifications, responses to server requests) and server to client (responses, notifications such as `list_changed` and `progress`, requests such as `elicitation/create`). Each row shows direction, method, a one-line annotation ("what just happened", from `src/game/annotate.js`) and the pretty-printed JSON. The same stream feeds [Product Milestones](product-milestones.md). A **Show HTTP headers** toggle adds the request line, status and headers (credentials cut short) above each body. `tools/call` rows also say whether the call carried a `params._meta.progressToken`. Bodies of `tools/call` results are shown in full; nothing is filtered because only MCP traffic passes through the proxy.
 
 ## What counts as auth or MCP traffic
 
