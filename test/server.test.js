@@ -9,9 +9,9 @@ import { fakeGame, listen, closeServer, waitFor } from './helpers.js';
 
 let startServer, buildReference, buildStarter;
 beforeAll(async () => {
-  ({ startServer } = await import('../starter/phase2-server/server.js'));
-  ({ buildMcpServer: buildReference } = await import('../reference/phase2-server/mcp.js'));
-  ({ buildMcpServer: buildStarter } = await import('../starter/phase2-server/mcp.js'));
+  ({ startServer } = await import('../starter/mcp-server/server.js'));
+  ({ buildMcpServer: buildReference } = await import('../reference/mcp-server/mcp.js'));
+  ({ buildMcpServer: buildStarter } = await import('../starter/mcp-server/mcp.js'));
 });
 
 /** The game server plus (optionally) a player's MCP server, on free ports. */

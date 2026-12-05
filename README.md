@@ -30,7 +30,7 @@ npm test        # game logic and server tests
 
 **Phase 2** (build your MCP server). Start things in this order:
 
-1. **Your MCP server first.** Copy `starter/phase2-server/` into your own player workspace and, in that copy, run `npm install && npm start`. It listens on <http://localhost:3940/mcp>. (Stuck? `npm run reference` here in the game repo runs a finished one.)
+1. **Your MCP server first.** Copy `starter/mcp-server/` into your own player workspace and, in that copy, run `npm install && npm start`. It listens on <http://localhost:3940/mcp>. (Stuck? `npm run reference` here in the game repo runs a finished one.)
 2. **Then the game:** `npm start` in this repo, and open <http://localhost:5173>.
 3. **Then Claude Code:** `claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp` (the game's URL, not your server's), and run `/mcp` to check it's connected.
 4. Burn through the Management budget and pitch Series A, then open **Product Milestones**.

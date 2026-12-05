@@ -4,7 +4,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import * as game from '../../starter/phase2-server/game.js';
+import * as game from '../../starter/mcp-server/game.js';
 
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
 const fmt = (n) => Math.floor(n).toLocaleString('en-US');
