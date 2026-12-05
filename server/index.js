@@ -6,6 +6,8 @@
 // server in front of /mcp (see docs/design/adr).
 
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { realpathSync } from 'node:fs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { config } from '../src/config.js';
 import { Bridge } from './bridge.js';
@@ -93,7 +95,12 @@ export function createServer({ cfg = config, bridge = new Bridge() } = {}) {
   return { server, bridge };
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('server/index.js')) {
+// Compare real paths: building a file:// URL by hand breaks on Windows (C:\ paths).
+export const isMain = (metaUrl, argv1) => {
+  try { return !!argv1 && realpathSync(argv1) === realpathSync(fileURLToPath(metaUrl)); } catch { return false; }
+};
+
+if (isMain(import.meta.url, process.argv[1])) {
   const { server } = createServer();
   const { port } = config.mcp;
   server.listen(port, '127.0.0.1', () => {
