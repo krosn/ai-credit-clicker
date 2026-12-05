@@ -23,16 +23,18 @@ async function readJson(req) {
   return raw ? JSON.parse(raw) : undefined;
 }
 
-export function createServer({ cfg = config, bridge = new Bridge(), upstream = cfg.mcp.upstream, probeMs = 3000 } = {}) {
-  const proxy = createProxy({ upstream, onMessage: (e) => bridge.logTraffic(e) });
+export function createServer({ cfg = config, bridge = new Bridge(), upstream = cfg.mcp.upstream, probeMs = 3000, logRequests = false } = {}) {
+  const proxy = createProxy({ upstream, onMessage: (e) => bridge.logTraffic(e), passAuth: cfg.mcp.auth });
   const json = (res, status, body) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(body));
   };
 
   const server = http.createServer(async (req, res) => {
+    if (logRequests) res.on('finish', () => console.log(`${req.method} ${req.url.split('?')[0]} -> ${res.statusCode}${req.headers.origin ? ` (origin ${req.headers.origin})` : ''} host=${req.headers.host}`));
     // Guard against DNS rebinding and random web pages: local hosts and origins only.
-    if (!LOCAL.test(req.headers.host ?? '')) return json(res, 403, { error: 'bad host' });
+    // (400, not 403: Claude Code treats a 403 from an MCP server as "needs sign-in" and starts OAuth.)
+    if (!LOCAL.test(req.headers.host ?? '')) return json(res, 400, { error: 'bad host', message: `The game only answers on localhost, but this request used the host "${req.headers.host}". Use http://localhost:${cfg.mcp.port}/mcp.` });
     const origin = req.headers.origin;
     if (origin) {
       if (!isLocalOrigin(origin)) return json(res, 403, { error: 'bad origin' });
@@ -44,7 +46,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
 
     const path = new URL(req.url, 'http://localhost').pathname;
     try {
-      if (path === '/mcp' || path.startsWith('/.well-known/')) return await proxy.handle(req, res);
+      if (path === '/mcp' || (cfg.mcp.auth && path.startsWith('/.well-known/'))) return await proxy.handle(req, res);
       if (path === '/api/state' && req.method === 'GET') return await apiState(res);
       if (path === '/api/burn' && req.method === 'POST') return await apiBurn(req, res);
       if (path === '/bridge/events' && req.method === 'GET') {
@@ -118,7 +120,7 @@ export const isMain = (metaUrl, argv1) => {
 };
 
 if (isMain(import.meta.url, process.argv[1])) {
-  const { server } = createServer();
+  const { server } = createServer({ logRequests: !!process.env.LOG_REQUESTS });
   const { port } = config.mcp;
   server.listen(port, '127.0.0.1', () => {
     console.log(`Game server listening on http://localhost:${port} (MCP proxy: /mcp -> ${config.mcp.upstream}, game API: /api)`);

@@ -28,7 +28,7 @@ export function sseParser(onEvent) {
   };
 }
 
-export function createProxy({ upstream, onMessage }) {
+export function createProxy({ upstream, onMessage, passAuth = false }) {
   let target = new URL(upstream);
   let seq = 0;
   // JSON-RPC ids are only unique per direction and session, so remember who asked what.
@@ -78,9 +78,29 @@ export function createProxy({ upstream, onMessage }) {
     headers.host = target.host;
     if (body.length) headers['content-length'] = body.length;
 
+    // Phase 2 has no authentication. If the player's server answers 401/403 anyway, passing
+    // that through makes Claude Code start an OAuth sign-in that can't work (and fail with a
+    // baffling "Dynamic Client Registration" error), so explain it instead. Phase 4 sets passAuth.
+    const refuse = (message) => {
+      emit({ dir: 's2c', kind: 'http-error', status: 502, body: { status: 502, message } });
+      console.error(`[proxy] ${message}`);
+      if (res.headersSent) return res.destroy();
+      res.writeHead(502, { 'content-type': 'application/json' });
+      const id = Array.isArray(parsed) ? null : parsed?.id ?? null;
+      res.end(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32603, message } }));
+    };
+
     const ureq = http.request({
       host: target.hostname, port: target.port || 80, method: req.method, path: req.url, headers,
     }, (ures) => {
+      if (!passAuth && (ures.statusCode === 401 || ures.statusCode === 403)) {
+        const bits = [];
+        ures.on('data', (c) => { if (bits.join('').length < 300) bits.push(c.toString('utf8')); });
+        ures.on('end', () => refuse(
+          `Your MCP server at ${upstream} answered HTTP ${ures.statusCode} to ${req.method} ${req.url}${bits.length ? ` (${bits.join('').slice(0, 200)})` : ''}. ` +
+          'The game does not use authentication in phase 2, so this is not a sign-in problem: check that port is really your server (curl -i http://localhost:3940/mcp) and that nothing else is listening there.'));
+        return;
+      }
       const out = {};
       for (const [k, v] of Object.entries(ures.headers)) if (!HOP_BY_HOP.has(k)) out[k] = v;
       res.writeHead(ures.statusCode ?? 502, out);
@@ -104,14 +124,7 @@ export function createProxy({ upstream, onMessage }) {
       ures.on('error', () => res.destroy());
     });
 
-    ureq.on('error', (err) => {
-      if (res.headersSent) return res.destroy();
-      const message = `The game could not reach your MCP server at ${upstream} (${err.code ?? err.message}). Is it running?`;
-      emit({ dir: 's2c', kind: 'http-error', status: 502, body: { status: 502, message } });
-      res.writeHead(502, { 'content-type': 'application/json' });
-      const id = Array.isArray(parsed) ? null : parsed?.id ?? null;
-      res.end(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32603, message } }));
-    });
+    ureq.on('error', (err) => refuse(`The game could not reach your MCP server at ${upstream} (${err.code ?? err.message}). Is it running?`));
     res.on('close', () => ureq.destroy());
     ureq.end(body);
   }

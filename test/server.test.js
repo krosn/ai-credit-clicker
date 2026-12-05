@@ -88,6 +88,48 @@ describe('proxy', () => {
   });
 });
 
+describe('proxy and authentication', () => {
+  // A stand-in "player server" that answers every request with one status.
+  async function fakeUpstream(status, headers = {}) {
+    const seen = [];
+    const http = (await import('node:http')).createServer((q, r) => { q.resume(); seen.push(`${q.method} ${q.url}`); r.writeHead(status, { 'content-type': 'application/json', ...headers }); r.end(JSON.stringify({ error: 'nope' })); });
+    const port = await listen(http);
+    return { url: `http://127.0.0.1:${port}`, seen, close: () => closeServer(http) };
+  }
+  const init = (base) => fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) });
+
+  for (const status of [401, 403]) {
+    it(`explains an upstream ${status} instead of starting a sign-in (phase 2 has no auth)`, async () => {
+      const up = await fakeUpstream(status, { 'www-authenticate': 'Bearer' });
+      const { server, proxy } = createServer({ upstream: up.url, probeMs: 0 });
+      const base = `http://localhost:${await listen(server)}`;
+      const res = await init(base);
+      expect(res.status).toBe(502);
+      expect(res.headers.get('www-authenticate')).toBeNull();
+      const body = await res.json();
+      expect(body.error.message).toContain(`HTTP ${status}`);
+      expect(body.error.message).toContain('not a sign-in problem');
+      // and discovery paths are not forwarded, so Claude Code has nothing to start OAuth from
+      const wk = await fetch(`${base}/.well-known/oauth-protected-resource`);
+      expect(wk.status).toBe(404);
+      expect(up.seen.filter((l) => l.includes('well-known'))).toEqual([]);
+      void proxy;
+      await closeServer(server); await up.close();
+    });
+  }
+
+  it('passes 401 and discovery through once auth is on (phase 4)', async () => {
+    const up = await fakeUpstream(401, { 'www-authenticate': 'Bearer resource_metadata="x"' });
+    const { server } = createServer({ cfg: { ...config, mcp: { ...config.mcp, auth: true } }, upstream: up.url, probeMs: 0 });
+    const base = `http://localhost:${await listen(server)}`;
+    const res = await init(base);
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toContain('resource_metadata');
+    expect((await fetch(`${base}/.well-known/oauth-protected-resource`)).status).toBe(401);
+    await closeServer(server); await up.close();
+  });
+});
+
 describe('the starter server', () => {
   let r, game, state, client;
   beforeEach(async () => {
