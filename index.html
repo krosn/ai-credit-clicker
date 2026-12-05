@@ -27,15 +27,18 @@
           <div class="desk">
             <div class="desk-title">Your desk</div>
             <button id="burn" class="monitor" aria-label="Click to burn a credit">
-              <span class="bezel"><span class="screen" id="burn-screen">
-                <span class="prompt" id="burn-prompt">&gt; ask AI_</span>
-                <span class="cta">CLICK TO BURN</span>
-                <span class="flames" aria-hidden="true"></span>
-                <span class="pop-layer" id="burn-pops"></span>
-              </span></span>
+              <span class="bezel">
+                <span class="tongues" aria-hidden="true"></span>
+                <span class="screen" id="burn-screen">
+                  <span class="prompt" id="burn-prompt">&gt; ask AI_</span>
+                  <span class="cta">CLICK TO BURN</span>
+                  <span class="fire" aria-hidden="true"></span>
+                  <span class="pop-layer" id="burn-pops"></span>
+                </span>
+              </span>
               <span class="neck"></span><span class="base"></span>
             </button>
-            <p class="small">Each click burns 1 credit.</p>
+            <p class="small"><span id="click-value">Each click burns 1 credit.</span></p>
           </div>
           <div class="hint">Drag to pan · scroll to zoom</div>
         </section>

@@ -87,17 +87,13 @@ main { flex: 1; display: flex; min-height: 0; }
 .monitor { position: relative; display: flex; flex-direction: column; align-items: center; background: none; border: none; padding: 0; cursor: pointer; width: 100%; }
 .monitor .bezel { display: block; width: 100%; padding: 8px; background: #181425; border: 4px solid #3e2731; box-shadow: 0 4px 0 #0e0b18; }
 .monitor .screen { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; height: 96px; background: #124e89; color: #2ce8f5; overflow: hidden; box-shadow: inset 0 0 0 2px #0099db; }
-.monitor .prompt { font-size: 9px; align-self: flex-start; margin-left: 8px; }
+.monitor .prompt { font-size: 8px; line-height: 1.4; align-self: stretch; margin: 0 8px; min-height: 24px; text-align: left; }
 .monitor .cta { font-size: 11px; color: var(--gold); text-shadow: 2px 2px 0 #181425; animation: cta 1s steps(2) infinite; }
 @keyframes cta { 50% { opacity: 0.55; } }
 .monitor .neck { width: 24px; height: 8px; background: #3e2731; }
 .monitor .base { width: 64px; height: 8px; background: #3e2731; box-shadow: 0 4px 0 #0e0b18; }
 .monitor:hover .screen { background: #1a63a8; }
 .monitor:active:not(.hit) .bezel { transform: translateY(2px); }
-.monitor.hit .screen { background: var(--orange); }
-.monitor.hit .cta, .monitor.hit .prompt { color: var(--bg); animation: none; text-shadow: none; }
-.monitor .flames { position: absolute; inset: auto 0 0 0; height: 0; background: repeating-linear-gradient(90deg, var(--gold) 0 8px, var(--orange) 8px 16px); transition: height 0.05s steps(2); }
-.monitor.hit .flames { height: 22px; }
 .pop-layer { position: absolute; inset: 0; pointer-events: none; }
 .pop { position: absolute; font-size: 12px; color: var(--gold); text-shadow: 2px 2px 0 var(--bg); animation: pop 0.8s steps(8) forwards; }
 @keyframes pop { to { transform: translateY(-48px); opacity: 0; } }
@@ -116,3 +112,13 @@ main { flex: 1; display: flex; min-height: 0; }
 .desk-title { font-size: 10px; color: var(--gold); }
 .desk .monitor .screen { height: 72px; }
 .desk .small { text-align: center; }
+
+/* Click flames, same colors and shape as the worker monitors' fire sprite */
+.monitor .bezel { position: relative; }
+.monitor .fire { position: absolute; inset: 0; display: none; background: #f77622; }
+.monitor .fire::before { content: ''; position: absolute; inset: 14% 10% 6% 10%; background: #feae34; }
+.monitor .fire::after { content: ''; position: absolute; inset: 40% 30% 6% 30%; background: #fee761; }
+.monitor.hit .fire { display: block; }
+.monitor .tongues { position: absolute; top: -4px; left: 22%; width: 10px; height: 10px; background: #f77622; display: none; z-index: 2;
+  box-shadow: 40px -8px 0 0 #feae34, 40px 2px 0 0 #feae34, 80px 2px 0 0 #f77622, 18px 8px 0 0 #feae34, 62px 8px 0 0 #f77622; }
+.monitor.hit .tongues { display: block; }
