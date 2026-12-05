@@ -25,12 +25,12 @@ export const config = {
     frontier: {
       name: 'Adopt Frontier model',
       multiplyPerLevel: 2, // x2 per level
-      costs: [100, 300, 1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000, 3_000_000], // 10 levels
+      costs: [1_000, 5_000, 20_000, 75_000, 250_000, 1_000_000, 4_000_000, 15_000_000, 60_000_000, 250_000_000], // 10 levels
     },
     autoApprove: {
       name: 'Enable Auto-approve',
       multiply: 10, // x10, once
-      costs: [5_000],
+      costs: [5_000_000],
     },
     // AI-Software Development Life Cycle. You start at L1 (no bonus); each
     // purchase moves up one level, so L2 to L5 cost `costs[0..3]`.
@@ -40,7 +40,7 @@ export const config = {
       // Share of cubicles whose human has been replaced by AI at L1..L5. Those
       // cubicles show an empty chair and dim light, but the computer keeps burning.
       replacedShare: [0, 0, 0.1, 0.2, 0.33],
-      costs: [2_000, 50_000, 1_000_000, 20_000_000],
+      costs: [25_000, 1_000_000, 30_000_000, 1_000_000_000],
     },
   },
 
