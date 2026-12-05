@@ -29,10 +29,17 @@ let tracker = createTracker(state.productMilestones);
 const audio = createAudio();
 // Browsers only allow sound after a gesture; the first press or key starts it.
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { once: false, passive: true });
-$('sound-on').checked = !audio.muted;
-$('volume').value = Math.round(audio.volume * 100);
-$('sound-on').addEventListener('change', () => audio.setMuted(!$('sound-on').checked));
-$('volume').addEventListener('input', () => { audio.setVolume($('volume').value / 100); if (audio.muted) { audio.setMuted(false); $('sound-on').checked = true; } });
+for (const ch of ['music', 'sfx']) {
+  const mute = $(`${ch}-mute`);
+  const vol = $(`${ch}-volume`);
+  mute.checked = audio.muted(ch);
+  vol.value = Math.round(audio.volume(ch) * 100);
+  mute.addEventListener('change', () => audio.setMuted(ch, mute.checked));
+  vol.addEventListener('input', () => {
+    audio.setVolume(ch, vol.value / 100);
+    if (audio.muted(ch)) { audio.setMuted(ch, false); mute.checked = false; }
+  });
+}
 
 const view = new OfficeView($('office'));
 
@@ -73,6 +80,8 @@ function queueModal(m) {
 }
 function showModal(m) {
   $('modal-title').textContent = m.title;
+  $('modal-sub').textContent = m.sub ?? '';
+  $('modal-sub').classList.toggle('hidden', !m.sub);
   $('modal-text').textContent = m.text;
   const g = $('portrait').getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -246,7 +255,7 @@ function observe(event) {
   if (!finished.length) return;
   state.productMilestones = tracker.done;
   for (const m of finished) {
-    queueModal({ who: 'manager', title: 'Product milestone reached', text: `"${m.title}" is done. Your manager says: ${m.reaction}` });
+    queueModal({ who: 'manager', title: 'Product milestone reached', sub: m.title, text: `${m.did}\n\n"${m.reaction}"` });
     say(`Product milestone: ${m.title}`);
   }
   $('open-milestones').classList.add('fresh');
