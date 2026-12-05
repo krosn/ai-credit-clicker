@@ -45,7 +45,7 @@
           </div>
           <button id="open-milestones" class="floaty" aria-haspopup="dialog">
             <span class="floaty-title">Product Milestones</span>
-            <span class="floaty-sub" id="milestones-count">0 of 9 done</span>
+            <span class="floaty-sub" id="milestones-count">0 of 10 done</span>
           </button>
           <div class="hint">Drag to pan · scroll to zoom</div>
         </section>
@@ -112,6 +112,7 @@
           <div id="srv-tools" class="tools"></div>
           <div class="srv-label">Protocol console</div>
           <p class="small">Every MCP message (and any sign-in step, from phase 4) the game's proxy saw. Click a row to read it.</p>
+          <label class="toggle"><input type="checkbox" id="show-headers" /> Show HTTP headers (the request line, status and headers around each message)</label>
           <div id="console-list" class="console-list"></div>
         </div>
       </div>

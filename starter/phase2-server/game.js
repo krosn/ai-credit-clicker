@@ -1,8 +1,13 @@
 // A tiny client for the game's HTTP API (docs/mcp-server.md). Provided for you:
 // the interesting part of phase 2 is the MCP side, in mcp.js.
 //
-//   GET  /api/state  -> { phase, phaseName, budget, totalSpend, workers, unlocked, maxBurnPerCall }
+//   GET  /api/state  -> { phase, phaseName, budget, totalSpend, workers, burnRate, workerRate, usage, unlocked, maxBurnPerCall }
 //   POST /api/burn   { amount, reason? } -> { burned, ...state }
+//   GET  /api/purchases -> { usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }
+//   POST /api/purchase  { id } -> { bought, usage, ...state }   (id: hire, training, frontier, autoApprove, asdlc)
+//
+// `state` includes burnRate (credits per second, all workers) and workerRate (per worker), and `usage`:
+// the credits burned since the last purchase, which is what purchases are paid with.
 //
 // Both throw an Error whose message explains what went wrong (game closed,
 // server not funded yet, bad amount, ...). Return that message from your tool
@@ -26,3 +31,8 @@ export const getState = () => call('/api/state');
 
 export const burn = (amount, reason) =>
   call('/api/burn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount, reason }) });
+
+export const getPurchases = () => call('/api/purchases');
+
+export const purchase = (id) =>
+  call('/api/purchase', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });

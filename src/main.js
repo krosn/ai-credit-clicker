@@ -3,7 +3,7 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, clickValue, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, clickValue, purchaseList, purchase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
@@ -214,6 +214,9 @@ const snapshot = () => ({
   totalSpend: state.totalSpend,
   workers: state.workers,
   mcpCalls: state.mcpCalls,
+  burnRate: burnRate(config, state), // credits per second, all workers together
+  workerRate: workerRate(config, state), // credits per second per worker
+  usage: state.usage, // spendable on hires and upgrades
 });
 
 /** Feed an event to the milestone tracker and celebrate anything it completes. */
@@ -246,6 +249,18 @@ const bridge = connectBridge({
   },
   command(cmd) {
     if (cmd.type === 'status') return { ok: true, state: snapshot() };
+    if (cmd.type === 'purchases') return { ok: true, purchases: purchaseList(config, state), state: snapshot() };
+    if (cmd.type === 'purchase') {
+      if (!mcpUnlocked(config, state)) return { ok: false, error: 'locked' };
+      const r = purchase(config, state, cmd.item);
+      if (!r.ok) return { ok: false, error: r.error, purchases: purchaseList(config, state) };
+      queueMilestones(r.milestones);
+      if (cmd.item === 'hire') view.setGridSize(gridSizeFor(config, state.workers));
+      const item = purchaseList(config, state).items.find((i) => i.id === cmd.item);
+      say(cmd.item === 'hire' ? `Your server hired worker #${state.workers}.` : `Your server bought ${config.upgrades[cmd.item].name}.`);
+      observe({ type: 'purchase', id: cmd.item });
+      return { ok: true, item, purchases: purchaseList(config, state), state: snapshot() };
+    }
     if (cmd.type !== 'burn') return { ok: false, error: 'unknown-command' };
     const r = mcpBurn(config, state, cmd.amount);
     if (!r.ok) return { ok: false, error: r.error };
@@ -300,6 +315,9 @@ function renderTools() {
     box.appendChild(row);
   }
 }
+const showHeaders = () => $('show-headers').checked;
+$('show-headers').checked = localStorage.getItem('show-headers') === '1';
+$('show-headers').addEventListener('change', () => { localStorage.setItem('show-headers', showHeaders() ? '1' : '0'); renderConsole($('console-list'), traffic, 150, showHeaders()); });
 const mcpUrl = `http://localhost:${config.mcp.port}/mcp`;
 const addCommand = `claude mcp add --transport http ai-credit-clicker ${mcpUrl}`;
 function openServerWindow() {
@@ -311,7 +329,7 @@ function openServerWindow() {
     : upstreamUp ? 'Your server is answering. Run /mcp in Claude Code to check the connection.'
     : `Your MCP server isn't answering at ${config.mcp.upstream}. Start it (docs/mcp-server.md).`;
   renderTools();
-  renderConsole($('console-list'), traffic);
+  renderConsole($('console-list'), traffic, 150, showHeaders());
   open('console');
 }
 $('open-console').addEventListener('click', openServerWindow);
@@ -326,7 +344,7 @@ for (const [btn, el] of [['copy-cmd', 'srv-cmd'], ['copy-url', 'srv-url']]) {
 $('console-close').addEventListener('click', () => shut('console'));
 for (const id of ['milestones', 'console']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) shut(id); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut('milestones'); shut('console'); } });
-setInterval(() => { if (consoleDirty) { consoleDirty = false; renderTools(); renderConsole($('console-list'), traffic); } }, 400);
+setInterval(() => { if (consoleDirty) { consoleDirty = false; renderTools(); renderConsole($('console-list'), traffic, 150, showHeaders()); } }, 400);
 
 // ---- loop --------------------------------------------------------------------
 

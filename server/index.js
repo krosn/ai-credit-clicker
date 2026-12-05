@@ -49,6 +49,8 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
       if (path === '/mcp' || (cfg.mcp.auth && path.startsWith('/.well-known/'))) return await proxy.handle(req, res);
       if (path === '/api/state' && req.method === 'GET') return await apiState(res);
       if (path === '/api/burn' && req.method === 'POST') return await apiBurn(req, res);
+      if (path === '/api/purchases' && req.method === 'GET') return await apiPurchases(res);
+      if (path === '/api/purchase' && req.method === 'POST') return await apiPurchase(req, res);
       if (path === '/bridge/events' && req.method === 'GET') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
         bridge.addClient(res);
@@ -74,6 +76,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
   const stateBody = (snap) => ({
     phase: snap.phase, phaseName: snap.phaseName, budget: snap.budget, totalSpend: snap.totalSpend,
     workers: snap.workers, unlocked: snap.phase >= cfg.mcp.unlockPhase, maxBurnPerCall: cfg.mcp.maxBurnPerCall,
+    burnRate: snap.burnRate, workerRate: snap.workerRate, usage: snap.usage,
   });
   const noGame = `The game isn't open. Open ${cfg.mcp.gameUrl} in a browser and keep the tab visible.`;
 
@@ -99,6 +102,30 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.mcp.unlockPhase].name} first.` });
     if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+  }
+
+  async function apiPurchases(res) {
+    if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    const r = await bridge.command('purchases');
+    if (!r.ok) return json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+    json(res, 200, { ...r.purchases, unlocked: r.state.phase >= cfg.mcp.unlockPhase });
+  }
+
+  async function apiPurchase(req, res) {
+    let body;
+    try { body = await readJson(req); } catch { return json(res, 400, { error: 'bad-json', message: 'Send a JSON body like {"id": "training"}.' }); }
+    if (typeof body?.id !== 'string') return json(res, 400, { error: 'bad-id', message: 'Send {"id": "<purchase id>"}; GET /api/purchases lists the ids.' });
+    if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    const r = await bridge.command('purchase', { item: body.id });
+    if (r.ok) return json(res, 200, { bought: r.item, usage: r.purchases.usage, ...stateBody(r.state) });
+    const messages = {
+      locked: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.mcp.unlockPhase].name} first.`,
+      unknown: 'No purchase with that id; GET /api/purchases lists the ids.',
+      maxed: 'That upgrade is already maxed out.',
+      'cannot-afford': 'Not enough usage to afford that yet. Usage is credits burned since the last purchase; GET /api/purchases shows prices.',
+    };
+    const status = { locked: 403, unknown: 400, maxed: 409, 'cannot-afford': 409 }[r.error] ?? 504;
+    json(res, status, { error: r.error, message: messages[r.error] ?? "The game didn't answer. Is the tab still open?" });
   }
 
   // Is the player's server up? The sidebar shows it.

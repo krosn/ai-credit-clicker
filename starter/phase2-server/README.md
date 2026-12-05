@@ -15,6 +15,10 @@ It listens on <http://localhost:3940/mcp>. Claude Code does **not** connect here
 
 Edit **`mcp.js`**. `server.js` is plumbing (HTTP and sessions) and `game.js` is a small client for the game's API; read them, but you shouldn't need to change them.
 
+## Using an AI assistant
+
+Fine, and it can be a great tutor. This folder has an `AGENTS.md` (and `CLAUDE.md`) that asks assistants to do one milestone at a time and to ask you for the key decisions (tool names, descriptions, schemas, numbers) instead of making them up. If your assistant races ahead and does everything, point it at that file.
+
 ## How to work
 
 1. Start the game (`npm start` in the game repo), close the Management budget, pitch Series A.
@@ -31,6 +35,7 @@ Edit **`mcp.js`**. `server.js` is plumbing (HTTP and sessions) and `game.js` is 
 | A prompt | Type `/` and pick `mcp__ai-credit-clicker__burn_harder` (the name is `mcp__<server>__<prompt>`), then fill its arguments. |
 | list_changed | Burn enough that your server registers a new tool; Claude Code refreshes by itself. |
 | Progress | Ask for a long job; progress shows while the tool runs. |
+| Shopping | Ask Claude to "spend your usage on upgrades" or "improve the burn rate". Can it find the ids without help? |
 | Elicitation | Ask for a big burn; Claude Code asks you to approve. (If your Claude Code version doesn't support elicitation, the Protocol console shows whether it advertised the capability in `initialize`.) |
 
 Stuck? `../../reference/phase2-server/mcp.js` in the game repo is a full answer. Run it with `npm run reference` from the game repo instead of this server, then compare.

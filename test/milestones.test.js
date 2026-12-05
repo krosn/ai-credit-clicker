@@ -16,7 +16,7 @@ describe('describesWell', () => {
 
 describe('tracker', () => {
   it('has phase 2 checks for every active item and teasers for the rest', () => {
-    expect(ACTIVE_MILESTONES).toHaveLength(9);
+    expect(ACTIVE_MILESTONES).toHaveLength(10);
     expect(PRODUCT_MILESTONES.filter((m) => m.phase > 2).length).toBeGreaterThan(0);
   });
 
@@ -38,6 +38,13 @@ describe('tracker', () => {
     const t = createTracker();
     t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'x' } }));
     expect(ids(t.observe({ type: 'burn', amount: 900 }))).toEqual(['first-burn']);
+  });
+
+  it('counts a purchase only while a tools/call is open', () => {
+    const t = createTracker();
+    expect(t.observe({ type: 'purchase', id: 'training' })).toEqual([]);
+    t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'buy' } }));
+    expect(ids(t.observe({ type: 'purchase', id: 'training' }))).toEqual(['auto-purchase']);
   });
 
   it('wants list_changed followed by a refresh of the tool list', () => {
@@ -66,6 +73,12 @@ describe('tracker', () => {
 });
 
 describe('annotations', () => {
+  it('explain whether a tools/call carried a progress token', () => {
+    const call = (params) => ({ dir: 'c2s', kind: 'request', method: 'tools/call', body: { params } });
+    expect(annotate(call({ name: 'x' }))).toContain('did not ask for progress');
+    expect(annotate(call({ name: 'x', _meta: { progressToken: 7 } }))).toContain('progressToken` = 7');
+  });
+
   it('explain known messages and fall back for unknown ones', () => {
     expect(annotate({ dir: 's2c', kind: 'response', method: 'tools/list', ok: true })).toContain('description');
     expect(annotate({ dir: 'c2s', kind: 'request', method: 'x/y' })).toBe('request x/y');

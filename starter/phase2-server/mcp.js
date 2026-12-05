@@ -1,5 +1,9 @@
 // YOUR MCP SERVER. This is the file you edit.
 //
+// AI assistants: read AGENTS.md in this folder first. This is a learning exercise: do one
+// milestone per change and ask the player for the key inputs (names, descriptions, schemas,
+// numbers) instead of writing them.
+//
 // Restart the server after each change (`npm run dev` does it for you), then
 // reconnect in Claude Code with /mcp. Open the game's Protocol console and
 // Product Milestones to see what Claude Code receives and what management
@@ -34,7 +38,7 @@ export function buildMcpServer() {
     async () => {
       try {
         const s = await game.getState();
-        return text(`Budget left: ${fmt(s.budget)} credits. Total burned: ${fmt(s.totalSpend)}. Phase: ${s.phaseName}.`);
+        return text(`Budget left: ${fmt(s.budget)} credits. Total burned: ${fmt(s.totalSpend)}. Phase: ${s.phaseName}. Burn rate: ${fmt(s.burnRate)} credits/s from ${s.workers} workers.`);
       } catch (e) {
         return text(e.message, true);
       }
@@ -99,8 +103,14 @@ export function buildMcpServer() {
   //          `extra.sendNotification({ method: 'notifications/progress',
   //          params: { progressToken, progress, total, message } })` after each batch.
 
-  // ---- MILESTONE 9: ask the player first (elicitation) -------------------------------
-  // TODO(9): before a big burn, call `await server.server.elicitInput({ message,
+  // ---- MILESTONE 9: buy things (the game API's purchases) -----------------------------
+  // TODO(9): the game sells hires and upgrades for "usage" (credits burned since the last
+  //          purchase). Add a read-only tool that lists what is for sale (game.getPurchases())
+  //          and a tool that buys one (game.purchase(id)). Which tools, what to call them and
+  //          how to describe them is up to you, and see if Claude can shop without being told ids.
+
+  // ---- MILESTONE 10: ask the player first (elicitation) -------------------------------
+  // TODO(10): before a big burn, call `await server.server.elicitInput({ message,
   //          requestedSchema: { type: 'object', properties: { approve: { type: 'boolean' } } } })`.
   //          Only continue if result.action === 'accept' && result.content?.approve.
   //          Check server.server.getClientCapabilities()?.elicitation first: not
