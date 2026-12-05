@@ -38,4 +38,4 @@ Fine, and it can be a great tutor. This folder has an `AGENTS.md` (and `CLAUDE.m
 | Shopping | Ask Claude to "spend your usage on upgrades" or "improve the burn rate". Can it find the ids without help? |
 | Elicitation | Ask for a big burn; Claude Code asks you to approve. (If your Claude Code version doesn't support elicitation, the Protocol console shows whether it advertised the capability in `initialize`.) |
 
-Stuck? `../../reference/phase2-server/mcp.js` in the game repo is a full answer. Run it with `npm run reference` from the game repo instead of this server, then compare.
+Stuck? `../../reference/mcp-server/mcp.js` in the game repo is a full answer. Run it with `npm run reference` from the game repo instead of this server, then compare.

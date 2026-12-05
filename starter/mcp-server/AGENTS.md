@@ -17,7 +17,7 @@ This is a **learning exercise**. The person you're helping is learning how MCP s
 ## Please don't
 
 - Implement several milestones in one go, or all of them.
-- Copy from `reference/phase2-server/` in the game repo, or point the player to it, unless they've tried the milestone and ask.
+- Copy from `reference/mcp-server/` in the game repo, or point the player to it, unless they've tried the milestone and ask.
 - Write tool names, descriptions or schemas without asking the player first.
 - Edit `server.js` or `game.js` (plumbing) unless something is genuinely broken.
 

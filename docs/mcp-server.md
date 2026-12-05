@@ -22,7 +22,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
                                                    game :3939/api/burn, /api/state
 ```
 
-- **Your server** (`starter/phase2-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits. The credits actually burned are your `amount` times the player's upgrade multiplier (the same one that boosts clicks), so `burned` in the response can be bigger than `amount`.
+- **Your server** (`starter/mcp-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits. The credits actually burned are your `amount` times the player's upgrade multiplier (the same one that boosts clicks), so `burned` in the response can be bigger than `amount`.
 - **The game's proxy** forwards everything under `/mcp` (and `/.well-known/*`) to `mcp.upstream`, unchanged, and keeps a copy of each message for the console. If your server is down, Claude Code gets a clear error and the game shows "Your server: offline".
 - The browser stays the owner of game state. The game API relays burns to the open tab over the existing event stream; if no tab is open it answers `503`.
 - Only `127.0.0.1` is bound, and non-local `Host`/`Origin` get a `403` (DNS rebinding guard). There is no auth yet; phase 4 adds it to *your* server.
@@ -40,7 +40,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 
 Start things in this order (it isn't strict, but it avoids confusing errors):
 
-1. **Your server first.** Copy `starter/phase2-server/` into your own repo (the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn) has one), then `npm install && npm start` there. It listens on <http://localhost:3940/mcp>.
+1. **Your server first.** Copy `starter/mcp-server/` into your own repo (the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn) has one), then `npm install && npm start` there. It listens on <http://localhost:3940/mcp>.
 2. **Then the game.** In the game repo: `npm install`, `npm start`. The game is at <http://localhost:5173>, the proxy and API at <http://localhost:3939>.
 3. **Then Claude Code**, connected to the *game's* URL, not yours:
 
@@ -54,7 +54,7 @@ Start things in this order (it isn't strict, but it avoids confusing errors):
 
 If you start the game before your server, nothing breaks: Claude Code gets a plain "could not reach your MCP server" error until your server is up, then connects (checked with Claude Code 2.1.337). The sidebar shows "Your server: Offline" in the meantime.
 
-The starter's README walks through each milestone. If you get stuck, `reference/phase2-server/` is a complete answer.
+The starter's README walks through each milestone. If you get stuck, `reference/mcp-server/` is a complete answer.
 
 Only Claude Code works for this phase: claude.ai and other hosted Claude apps call MCP servers from Anthropic's cloud, which can't reach your `localhost` ([ADR-0004](design/adr/0004-claude-code-for-claude-phase.md)).
 

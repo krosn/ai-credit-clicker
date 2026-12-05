@@ -14,7 +14,7 @@ The built-in phase 2 server taught only how to register a server with Claude Cod
 - [x] Game: API (`/api/state`, `/api/burn`) and recording `/mcp` proxy replace the built-in tools
 - [x] Milestone checks in `src/game/productMilestones.js`, with tests
 - [x] Product Milestones button and panel, protocol console overlay
-- [x] `starter/phase2-server/` and `reference/phase2-server/`, tested end to end through the proxy
+- [x] `starter/mcp-server/` and `reference/mcp-server/`, tested end to end through the proxy
 - [ ] Player workspace updated (starter copy, config, README)
 - [ ] Verify with real Claude Code: tools, resources (`@` mentions), prompts (slash command), `list_changed`, progress, elicitation (does Claude Code send `capabilities.elicitation`?)
 
