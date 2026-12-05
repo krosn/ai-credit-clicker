@@ -106,6 +106,7 @@ export const config = {
   // hires alone can't burn that in a sensible time. See docs/design/adr/0007.
   unlocks: {
     milestones: 1,
+    music: 1, // background music; sound effects always play
     mcp: 1,
     training: 1,
     frontier: 2,

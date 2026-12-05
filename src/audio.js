@@ -19,7 +19,7 @@ const BARS = [
 const STEP = 0.14; // seconds per sixteenth-ish step
 
 export function createAudio(storage = globalThis.localStorage) {
-  let prefs = { music: { muted: false, volume: 0.5 }, sfx: { muted: false, volume: 0.5 } };
+  let prefs = { music: { muted: false, volume: 0.5 }, sfx: { muted: false, volume: 0.5 }, style: 'fwoosh' };
   try {
     const saved = JSON.parse(storage.getItem(KEY) ?? '{}');
     // an older save had one shared muted/volume pair
@@ -28,11 +28,13 @@ export function createAudio(storage = globalThis.localStorage) {
       saved.music = { ...old }; saved.sfx = { ...old };
     }
     for (const ch of ['music', 'sfx']) prefs[ch] = { ...prefs[ch], ...saved[ch] };
+    if (['fwoosh', 'hum', 'crackle'].includes(saved.style)) prefs.style = saved.style;
   } catch { /* use defaults */ }
   let ctx = null;
   let master = null; // music bus
   let sfxBus = null;
   let musicTimer = 0;
+  let musicAllowed = false; // the game opens the music with a funding round
   let nextTime = 0;
   let step = 0;
 
@@ -64,10 +66,19 @@ export function createAudio(storage = globalThis.localStorage) {
   }
 
   function startMusic() {
-    if (musicTimer || !ctx) return;
+    if (musicTimer || !ctx || !musicAllowed) return;
     nextTime = ctx.currentTime + 0.05;
     schedule();
     musicTimer = setInterval(schedule, 100);
+  }
+
+  /** Whether the game has unlocked the music. Safe to call every frame. */
+  function setMusicAllowed(on) {
+    on = !!on;
+    if (on === musicAllowed) return;
+    musicAllowed = on;
+    if (on) startMusic();
+    else if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
   }
 
   /** Call from a user gesture. Safe to call repeatedly. */
@@ -87,8 +98,87 @@ export function createAudio(storage = globalThis.localStorage) {
     startMusic();
   }
 
-  /** Short blip. Pitch wobbles a little so rapid clicking isn't monotone. */
+  let noise = null;
+  function noiseBuffer() {
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noise;
+  }
+
+  /** Filtered noise burst whose band sweeps up then fades: a quick whoosh of flame. */
+  function fwoosh(t) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer();
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 0.9;
+    const base = 350 + Math.random() * 120;
+    f.frequency.setValueAtTime(base, t);
+    f.frequency.exponentialRampToValueAtTime(base * 4, t + 0.16);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.5, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    src.connect(f).connect(g).connect(sfxBus);
+    src.start(t);
+    src.stop(t + 0.22);
+  }
+
+  /** Low electric hum with a little buzz, like a server rack straining. */
+  function hum(t) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 900;
+    lp.connect(g).connect(sfxBus);
+    const base = 100 + Math.random() * 12;
+    for (const [mult, type] of [[1, 'sawtooth'], [2.01, 'square']]) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(base * mult, t);
+      o.frequency.linearRampToValueAtTime(base * mult * 1.15, t + 0.25);
+      o.connect(lp);
+      o.start(t);
+      o.stop(t + 0.27);
+    }
+  }
+
+  /** Quick ember crackle: a few tiny noise ticks over a soft whoosh. */
+  function crackle(t) {
+    fwoosh(t);
+    for (let i = 0; i < 3; i++) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer();
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2500;
+      const g = ctx.createGain();
+      const at = t + 0.02 + Math.random() * 0.14;
+      g.gain.setValueAtTime(0.25, at);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02);
+      src.connect(hp).connect(g).connect(sfxBus);
+      src.start(at);
+      src.stop(at + 0.03);
+    }
+  }
+
+  const STYLES = { fwoosh, hum, crackle };
+  const styleNames = Object.keys(STYLES);
+
+  /** Click sound in the chosen style; slightly randomized so rapid clicks don't drone. */
   function click() {
+    if (!ctx || level('sfx') === 0) return;
+    STYLES[prefs.style](ctx.currentTime);
+  }
+
+  /** The original bright pop, now the reward sound for buying an upgrade or hire. */
+  function purchase() {
     if (!ctx || level('sfx') === 0) return;
     const t = ctx.currentTime;
     const f = 520 + Math.random() * 120;
@@ -104,6 +194,9 @@ export function createAudio(storage = globalThis.localStorage) {
     o.stop(t + 0.1);
   }
 
+  /** Play the current style once, e.g. when the player picks it in Settings. */
+  function preview() { unlock(); click(); }
+
   function apply() {
     if (!ctx) return;
     master.gain.setTargetAtTime(level('music') * 0.5, ctx.currentTime, 0.02);
@@ -113,6 +206,12 @@ export function createAudio(storage = globalThis.localStorage) {
   return {
     unlock,
     click,
+    preview,
+    setMusicAllowed,
+    purchase,
+    styleNames,
+    get style() { return prefs.style; },
+    setStyle(n) { if (styleNames.includes(n)) { prefs.style = n; save(); } },
     /** channel is 'music' or 'sfx' */
     muted: (ch) => prefs[ch].muted,
     volume: (ch) => prefs[ch].volume,

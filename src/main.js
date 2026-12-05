@@ -40,6 +40,8 @@ for (const ch of ['music', 'sfx']) {
     if (audio.muted(ch)) { audio.setMuted(ch, false); mute.checked = false; }
   });
 }
+$('sfx-style').value = audio.style;
+$('sfx-style').addEventListener('change', () => { audio.setStyle($('sfx-style').value); audio.preview(); });
 
 const view = new OfficeView($('office'));
 
@@ -122,6 +124,7 @@ $('hire').addEventListener('click', () => {
   const before = gridSizeFor(config, state.workers);
   const { ok, milestones } = hire(config, state);
   if (!ok) return;
+  audio.purchase();
   queueMilestones(milestones);
   const after = gridSizeFor(config, state.workers);
   view.setGridSize(after);
@@ -154,6 +157,7 @@ for (const id of UPGRADE_IDS) {
   b.innerHTML = '<span class="btn-title"></span><span class="btn-sub"></span><span class="btn-sub effect"></span><span class="progress"><span></span></span>';
   b.addEventListener('click', () => {
     if (!buyUpgrade(config, state, id)) return;
+    audio.purchase();
     const u = config.upgrades[id];
     const { level, max } = upgradeInfo(config, state, id);
     say(id === 'asdlc' ? `${u.name}: now L${level + 1}. ${compact(workerRate(config, state))} credits/s per worker.` : `${u.name} ${level}/${max}. ${compact(workerRate(config, state))} credits/s per worker.`);
@@ -284,6 +288,7 @@ const bridge = connectBridge({
       if (!mcpUnlocked(config, state)) return { ok: false, error: 'locked' };
       const r = purchase(config, state, cmd.item);
       if (!r.ok) return { ok: false, error: r.error, purchases: purchaseList(config, state) };
+      audio.purchase();
       queueMilestones(r.milestones);
       if (cmd.item === 'hire') view.setGridSize(gridSizeFor(config, state.workers));
       const item = purchaseList(config, state).items.find((i) => i.id === cmd.item);
@@ -403,6 +408,7 @@ const smoothBudget = smoother();
 function renderHud(dt) {
   const s = state;
   const phase = phaseInfo(config, s.phase);
+  audio.setMusicAllowed(featureUnlocked(config, s, 'music'));
   const shownTotal = smoothTotal(s.totalSpend, dt);
   const shownBudget = smoothBudget(s.budget, dt);
   $('total').textContent = `$${fmt(shownTotal)}`;
