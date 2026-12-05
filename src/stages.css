@@ -1,0 +1,150 @@
+/* How the interface looks at each funding stage. main.js sets data-stage on <body>:
+   0 pre-funding (bolted tin), 1 Series A (riveted blue steel), 2 Series B (clean light dashboard),
+   3 Series C (vibe-coded neon). The meter keeps the same square shape in every stage. */
+
+/* ---- 0: pre-funding, bolted tin ---- */
+body[data-stage="0"] {
+  --bg: #2a2a30; --panel: #4a4a52; --edge: #6a6a74; --text: #e0e0e0; --dim: #a4a4ae;
+  --gold: #d0d0d8; --green: #9a9aa5; --orange: #c8a060; --blue: #5a5a66;
+}
+body[data-stage="0"] .btn { border-color: #3c3c44; }
+body[data-stage="0"] .score .value { text-shadow: 3px 3px 0 #1c1c22; }
+
+/* Rivets in the corners of the HUD and the side panel (stages 0 and 1) */
+body[data-stage="0"] .hud, body[data-stage="0"] .panel,
+body[data-stage="1"] .hud, body[data-stage="1"] .panel {
+  background-image:
+    radial-gradient(circle, var(--dim) 0 2px, transparent 3px), radial-gradient(circle, var(--dim) 0 2px, transparent 3px),
+    radial-gradient(circle, var(--dim) 0 2px, transparent 3px), radial-gradient(circle, var(--dim) 0 2px, transparent 3px);
+  background-size: 8px 8px; background-repeat: no-repeat;
+  background-position: 3px 3px, calc(100% - 3px) 3px, 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px);
+}
+
+/* ---- 1: Series A, riveted blue steel ---- */
+body[data-stage="1"] {
+  --bg: #0f1c33; --panel: #244470; --edge: #7aa2d6; --text: #dbeafe; --dim: #9db8e0;
+  --gold: #feae34; --green: #63c74d; --blue: #2c5282;
+}
+body[data-stage="1"] .btn { border-color: #7aa2d6; }
+body[data-stage="1"] .btn:disabled { background: #1d3557; border-color: #3a5a8c; }
+
+/* ---- 2: Series B, clean light dashboard ---- */
+body[data-stage="2"] {
+  --bg: #f4f7fb; --panel: #eaf0f8; --edge: #3b82f6; --text: #1e293b; --dim: #64748b;
+  --gold: #1d4ed8; --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --blue: #3b82f6;
+}
+body[data-stage="2"] .hud { border-bottom-color: #3b82f6; }
+body[data-stage="2"] .score .value { color: #0f172a; text-shadow: none; }
+body[data-stage="2"] .meter { background: #dbe4f0; border: 2px solid #94a3b8; }
+body[data-stage="2"] .meter-text { color: #fff; text-shadow: 1px 1px 0 rgba(15, 23, 42, 0.6); }
+body[data-stage="2"] .panel { border-left: 3px solid #3b82f6; }
+body[data-stage="2"] .btn { background: #fff; color: #1e293b; border: 2px solid #3b82f6; border-radius: 10px; box-shadow: 0 2px 0 #bfd4f6; }
+body[data-stage="2"] .btn:disabled { background: #fff; color: #64748b; border-color: #cbd5e1; box-shadow: none; }
+body[data-stage="2"] .btn-gold { background: #3b82f6; color: #fff; border-color: #2563eb; }
+body[data-stage="2"] .btn-gold:not(:disabled) { animation: none; box-shadow: 0 0 0 3px #bfd4f6; }
+body[data-stage="2"] .btn-gold:disabled { background: #e2e8f0; color: #64748b; }
+body[data-stage="2"] .btn-small .btn-sub, body[data-stage="2"] .btn-sub { color: #64748b; }
+body[data-stage="2"] .upgrade .effect { color: #16a34a; }
+body[data-stage="2"] .progress { background: #dbe4f0; }
+body[data-stage="2"] .progress span { background: #22c55e; }
+body[data-stage="2"] .desk, body[data-stage="2"] .floaty { background: rgba(255, 255, 255, 0.94); border: 2px solid #3b82f6; border-radius: 12px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25); }
+body[data-stage="2"] .floaty-title, body[data-stage="2"] .desk-title { color: #1d4ed8; }
+body[data-stage="2"] .icon-btn { background: #fff; border: 2px solid #3b82f6; border-radius: 10px; color: #1d4ed8; }
+body[data-stage="2"] .modal-box { background: #fff; border: 2px solid #3b82f6; border-radius: 14px; box-shadow: 0 10px 40px rgba(15, 23, 42, 0.35); }
+body[data-stage="2"] .modal { background: rgba(15, 23, 42, 0.55); }
+body[data-stage="2"] .ticker { border-top-color: #cbd5e1; }
+
+/* ---- 3: Series C, vibe-coded neon ---- */
+body[data-stage="3"] {
+  --bg: #0b0720; --panel: #150a35; --edge: #7c3aed; --text: #f5f3ff; --dim: #c4b5fd;
+  --gold: #e9d5ff; --green: #22d3ee; --orange: #f59e0b; --red: #ec4899; --blue: #6366f1;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+body[data-stage="3"] button, body[data-stage="3"] .modal-box, body[data-stage="3"] .panel { font-family: 'Inter', system-ui, sans-serif; }
+body[data-stage="3"] .hud {
+  border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #a855f7, #22d3ee, #ec4899) 1;
+  background: radial-gradient(ellipse 260px 120px at 12% -20%, rgba(168, 85, 247, 0.5), transparent),
+    radial-gradient(ellipse 380px 140px at 62% 120%, rgba(59, 130, 246, 0.45), transparent),
+    radial-gradient(ellipse 200px 100px at 96% -10%, rgba(236, 72, 153, 0.35), transparent),
+    linear-gradient(100deg, #0b0720, #1a0b3d 50%, #0b1d4d);
+}
+body[data-stage="3"] .label { font-weight: 600; letter-spacing: 0.04em; }
+body[data-stage="3"] .score .label::before { content: '💸 '; }
+body[data-stage="3"] .score .value {
+  font-weight: 800; font-size: 34px; text-shadow: none;
+  background: linear-gradient(90deg, #fff, #67e8f9 50%, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.9)) drop-shadow(0 0 22px rgba(34, 211, 238, 0.45));
+}
+body[data-stage="3"] .budget .label::before { content: '🚀 '; }
+body[data-stage="3"] .budget .label::after {
+  content: '✨ AI-first'; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 600; color: #fff; text-transform: none;
+  background: linear-gradient(90deg, #6366f1, #a855f7); box-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
+}
+body[data-stage="3"] .meter { background: #0a0420; border: 2px solid rgba(168, 85, 247, 0.7); overflow: hidden; box-shadow: 0 0 14px rgba(124, 58, 237, 0.55); }
+body[data-stage="3"] .meter-text { font-weight: 600; z-index: 2; text-shadow: 0 1px 3px #0a0420; }
+
+/* A wave of changing colour runs along the bar, with a bright sheen and a pulsing glow */
+body[data-stage="3"] .meter .fill {
+  background: linear-gradient(90deg, #6366f1, #a855f7, #22d3ee, #ec4899, #6366f1, #a855f7, #22d3ee, #ec4899, #6366f1);
+  background-size: 300% 100%; animation: bar-wave 3s linear infinite, bar-glow 1.4s ease-in-out infinite alternate;
+}
+body[data-stage="3"] .meter .fill::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent) no-repeat; background-size: 30% 100%;
+  animation: bar-sheen 1.8s linear infinite;
+}
+body[data-stage="3"] .meter.low .fill { background: linear-gradient(90deg, #f59e0b, #ef4444, #f59e0b); background-size: 200% 100%; }
+body[data-stage="3"] .meter.over .fill { background: #ec4899; animation: none; }
+body[data-stage="3"] .meter.over .fill::after { display: none; }
+@keyframes bar-wave { to { background-position: -300% 0; } }
+@keyframes bar-sheen { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@keyframes bar-glow { from { filter: brightness(0.95) saturate(1.1); box-shadow: 0 0 6px rgba(168, 85, 247, 0.6); } to { filter: brightness(1.35) saturate(1.5); box-shadow: 0 0 22px rgba(34, 211, 238, 0.9); } }
+
+body[data-stage="3"] .panel {
+  border-left: 3px solid #22d3ee; background: linear-gradient(165deg, #150a35, #08143a 70%, #1a0b3d);
+}
+body[data-stage="3"] .panel h2 { color: #f5f3ff; font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+body[data-stage="3"] .panel h2::before { content: attr(data-emoji); }
+body[data-stage="3"] .panel h2[data-badge]::after {
+  content: attr(data-badge); margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 8px; font-weight: 600; color: #fff;
+  background: linear-gradient(90deg, #ec4899, #f97316); box-shadow: 0 0 8px rgba(236, 72, 153, 0.8);
+}
+body[data-stage="3"] .panel h2[data-emoji="🔌"]::after { background: linear-gradient(90deg, #10b981, #22d3ee); box-shadow: 0 0 8px rgba(16, 185, 129, 0.8); }
+body[data-stage="3"] .panel h2[data-emoji="🧠"]::after { background: linear-gradient(90deg, #f59e0b, #ef4444); box-shadow: 0 0 8px rgba(245, 158, 11, 0.8); }
+body[data-stage="3"] .btn {
+  color: #fff; border: 1px solid rgba(196, 181, 253, 0.5); border-left: 4px solid #22d3ee; border-radius: 12px;
+  background: linear-gradient(120deg, #6366f1, #a855f7 55%, #ec4899); box-shadow: 0 0 14px rgba(168, 85, 247, 0.55);
+}
+body[data-stage="3"] .btn:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 0 6px rgba(168, 85, 247, 0.6); }
+body[data-stage="3"] .btn:disabled {
+  background: linear-gradient(120deg, rgba(139, 92, 246, 0.26), rgba(59, 130, 246, 0.14)); border-color: rgba(196, 181, 253, 0.3); border-left-color: #a855f7;
+  color: #ddd6fe; box-shadow: none;
+}
+body[data-stage="3"] .btn-gold { border-left-color: #facc15; }
+body[data-stage="3"] .btn-gold:not(:disabled) { animation: cta-glow 1.2s ease-in-out infinite alternate; }
+@keyframes cta-glow { from { box-shadow: 0 0 10px rgba(168, 85, 247, 0.6); } to { box-shadow: 0 0 26px rgba(236, 72, 153, 0.95); } }
+body[data-stage="3"] .btn-gold .btn-title::before { content: '✨ '; }
+body[data-stage="3"] .btn-sub, body[data-stage="3"] .btn-small .btn-sub { color: #e9d5ff; }
+body[data-stage="3"] .upgrade .effect { color: #67e8f9; }
+body[data-stage="3"] .upgrade:disabled .effect { color: #c4b5fd; }
+body[data-stage="3"] .upgrade:nth-child(2) { border-left-color: #facc15; }
+body[data-stage="3"] .upgrade:nth-child(3) { border-left-color: #ec4899; }
+body[data-stage="3"] .upgrade:nth-child(4) { border-left-color: #10b981; }
+body[data-stage="3"] .progress { background: rgba(10, 4, 32, 0.8); border-radius: 4px; overflow: hidden; }
+body[data-stage="3"] .progress span { background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899); }
+body[data-stage="3"] .desk, body[data-stage="3"] .floaty {
+  background: rgba(21, 10, 53, 0.82); backdrop-filter: blur(6px); border: 1px solid rgba(196, 181, 253, 0.5); border-radius: 14px;
+  box-shadow: 0 0 18px rgba(124, 58, 237, 0.6);
+}
+body[data-stage="3"] .floaty { border-left: 4px solid #facc15; }
+body[data-stage="3"] .desk-title::before { content: '💻 '; }
+body[data-stage="3"] .floaty-title::before { content: '🏆 '; }
+body[data-stage="3"] .floaty-title, body[data-stage="3"] .desk-title { color: #f5f3ff; font-weight: 800; }
+body[data-stage="3"] .icon-btn { background: rgba(21, 10, 53, 0.8); border: 1px solid rgba(196, 181, 253, 0.5); border-radius: 12px; color: #c4b5fd; }
+body[data-stage="3"] .modal-box { background: linear-gradient(165deg, #1a0b3d, #0b1d4d); border: 1px solid rgba(196, 181, 253, 0.6); border-radius: 16px; box-shadow: 0 0 40px rgba(124, 58, 237, 0.6); }
+body[data-stage="3"] .modal-box h3 { color: #f5f3ff; font-weight: 800; }
+body[data-stage="3"] .ticker { border-top: 1px solid rgba(196, 181, 253, 0.3); }
+
+/* The click-to-burn monitor's call to action must stay readable on its blue screen */
+body[data-stage="2"] .monitor .cta, body[data-stage="2"] .monitor .pop { color: #fee761; }
+body[data-stage="2"] .pop { color: #1d4ed8; text-shadow: none; }

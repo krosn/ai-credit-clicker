@@ -29,3 +29,17 @@ Everything in the side panel was visible from the first second. Kevin wanted eac
 ## Still to do
 
 The office art should get fancier with each round (see the mockups in the project thread); that is task 0006.
+
+## Look of each stage (added 2026-12-05)
+
+The office and interface change with the funding round (`document.body.dataset.stage` = phase, capped at 3):
+
+| Stage | Office (`src/render/tiers.js`) | Interface (`src/stages.css`) |
+| --- | --- | --- |
+| 0 Pre-funding | Grey carpet, CRT monitors, one small window | Bolted tin frame, grey bar |
+| 1 Series A | Blue carpet, plants, posters, flat screens, city view | Riveted blue steel |
+| 2 Series B | Wood floor, dual monitors, sunset skyline | Clean light dashboard, rounded cards |
+| 3 Series C | Marble, holo screens, headsets, night skyline, gold plaque | Vibe-coded neon: Inter font, aurora glow, gradient cards, emoji, badges, animated wave on the budget meter |
+
+The budget meter keeps the same square, smooth shape in every stage. Series D and later keep the Series C look.
+The lounge, water cooler, robot butler and trophy case from the mockups are not built yet.
