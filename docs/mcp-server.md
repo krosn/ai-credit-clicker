@@ -36,16 +36,21 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 
 ## Setup
 
-1. In the game repo: `npm install`, `npm start`. The game is at <http://localhost:5173>, the proxy and API at <http://localhost:3939>.
-2. Copy `starter/phase2-server/` into your own repo (the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn) has one) and run `npm install && npm start` there. It listens on <http://localhost:3940/mcp>.
-3. Add the game as the MCP server in Claude Code (note: the *game's* URL, not yours):
+Start things in this order (it isn't strict, but it avoids confusing errors):
+
+1. **Your server first.** Copy `starter/phase2-server/` into your own repo (the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn) has one), then `npm install && npm start` there. It listens on <http://localhost:3940/mcp>.
+2. **Then the game.** In the game repo: `npm install`, `npm start`. The game is at <http://localhost:5173>, the proxy and API at <http://localhost:3939>.
+3. **Then Claude Code**, connected to the *game's* URL, not yours:
 
    ```
    claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp
    ```
 
+   Run `/mcp` to check it shows as connected.
 4. In the game, burn the Management budget and pitch for Series A. The sidebar shows your server's status and the milestone count.
 5. Open **Product Milestones**, ask Claude to use the tools, watch the console, and edit your server. Restart it after each change, then run `/mcp` in Claude Code to reconnect.
+
+If you start the game before your server, nothing breaks: Claude Code gets a plain "could not reach your MCP server" error until your server is up, then connects (checked with Claude Code 2.1.337). The sidebar shows "Your server: Offline" in the meantime.
 
 The starter's README walks through each milestone. If you get stuck, `reference/phase2-server/` is a complete answer.
 

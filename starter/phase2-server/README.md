@@ -4,6 +4,8 @@ You write this server; the game watches it. Read [docs/mcp-server.md](../../docs
 
 ## Run it
 
+Start this server **first**, then the game (`npm start` in the game repo), then connect Claude Code.
+
 ```
 npm install
 npm start        # or: npm run dev, which restarts on every save
