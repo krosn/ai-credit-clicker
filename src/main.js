@@ -13,6 +13,7 @@ import { fmt, compact, smoother } from './format.js';
 import { mcpBurn } from './game/state.js';
 import { createToolStats } from './game/toolStats.js';
 import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
+import { createAudio } from './audio.js';
 import { renderMilestones, renderConsole } from './ui/panels.js';
 
 const SAVE_KEY = 'ai-credit-clicker-save';
@@ -21,12 +22,21 @@ const $ = (id) => document.getElementById(id);
 let state = deserialize(config, localStorage.getItem(SAVE_KEY) ?? '') ?? createState(config);
 let tracker = createTracker(state.productMilestones);
 
+const audio = createAudio();
+// Browsers only allow sound after a gesture; the first press or key starts it.
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { once: false, passive: true });
+$('sound-on').checked = !audio.muted;
+$('volume').value = Math.round(audio.volume * 100);
+$('sound-on').addEventListener('change', () => audio.setMuted(!$('sound-on').checked));
+$('volume').addEventListener('input', () => { audio.setVolume($('volume').value / 100); if (audio.muted) { audio.setMuted(false); $('sound-on').checked = true; } });
+
 const view = new OfficeView($('office'));
 
 // ---- the click-to-burn monitor -----------------------------------------------
 
 let hitTimer = 0;
 $('burn').addEventListener('click', (e) => {
+  audio.click();
   const value = clickValue(config, state);
   const reached = click(config, state);
   $('burn-prompt').textContent = `> ${config.deskPrompts[(state.clicks - 1) % config.deskPrompts.length]}`;
