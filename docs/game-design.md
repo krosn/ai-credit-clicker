@@ -62,7 +62,7 @@ All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/
 - **Prices were not given.** They're placeholders (`costs` in config), paid in **usage**, the same pool hires spend, so upgrades compete with hiring. Placeholder prices run from 50 usage (first AI Training) up to 1 billion (ASDLC L5). Raised after Kevin's first play session: Frontier 1K to 250M, Auto-approve 5M, ASDLC 25K, 1M, 30M, 1B.
 - Upgrades multiply workers only. Clicks and MCP burns are unaffected.
 - Big numbers show in short form (1.23M) in the rate, pops and prices.
-- Counters (total spend, budget, costs) show full digits below 1 million. From 1 million up they drop one unit lower with separators (1,234,567 is "1,234K", 2.5 billion is "2,500M"). The total and budget ease toward their real value each frame, so every digit keeps moving even when burns come in round amounts.
+- Counters (total spend, budget, costs) show up to four groups of digits in full (999,999,999,999). Beyond that they take a suffix and keep four groups (1,234,567,890,123 is "1,234,567,890K"). The total and budget ease toward their real value each frame, so every digit keeps moving even when burns come in round amounts.
 
 ## Settings menu
 

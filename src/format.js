@@ -1,22 +1,22 @@
 // Number formatting shared by the HUD and the office.
 
-const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
 
 /**
- * Whole number with thousands separators. From 1 million up it's shown one
- * unit lower than usual, still with separators: 1,234,567 is "1,234K" and
- * 2.5 billion is "2,500M".
+ * Whole number with thousands separators. Up to four groups of digits are
+ * shown in full (999,999,999,999). Beyond that it gets a suffix and keeps four
+ * groups: 1,234,567,890,123 is "1,234,567,890K".
  */
 export function fmt(n) {
   const neg = n < 0;
   n = Math.floor(Math.abs(n));
   let text;
-  if (n < 1e6) text = n.toLocaleString('en-US');
-  else if (n >= 1e21) text = n.toExponential(2).replace('+', '');
+  if (n < 1e12) text = n.toLocaleString('en-US');
+  else if (n >= 1e30) text = n.toExponential(2).replace('+', '');
   else {
     let u = 1; // start at K
     let x = n / 1e3;
-    while (x >= 1e6 && u < UNITS.length - 2) { x /= 1e3; u++; }
+    while (x >= 1e12 && u < UNITS.length - 1) { x /= 1e3; u++; }
     text = `${Math.floor(x).toLocaleString('en-US')}${UNITS[u]}`;
   }
   return neg ? `-${text}` : text;
