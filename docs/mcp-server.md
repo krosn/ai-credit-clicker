@@ -59,11 +59,12 @@ Only Claude Code works for this phase: claude.ai and other hosted Claude apps ca
 
 ## Tuning
 
-`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `unlockPhase`. If you change `port`, add the server to Claude Code again with the new URL.
+`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `unlockPhase`, `auth` (off in phase 2). If you change `port`, add the server to Claude Code again with the new URL.
 
 ## Troubleshooting
 
 - **Claude can't connect:** is your server running? The sidebar says "Your server: offline" when the proxy can't reach `mcp.upstream`.
+- **Claude Code says "Dynamic Client Registration rejected" or "Needs authentication":** it saw a `401` or `403` and started OAuth, which phase 2 doesn't use. The game now turns an upstream `401`/`403` into a plain error naming the status and the response body, and answers `/.well-known/*` with `404`. If you still see it, run the game with `LOG_REQUESTS=1 npm run server` to see every request and its status, and check what is really answering on port 3940: `curl -i -X POST http://localhost:3940/mcp`. (Phase 4 sets `mcp.auth: true` so the proxy passes sign-in traffic through.)
 - **Tool calls say the game isn't open:** open <http://localhost:5173> and keep the tab visible; browsers throttle hidden tabs.
 - **Claude doesn't see your new tool:** restart your server and reconnect with `/mcp`. Sessions don't survive a restart.
 - **The game tab reconnects by itself** if the game server restarts (retry with backoff, 15-second heartbeat). With several tabs, the newest one receives commands.

@@ -143,6 +143,10 @@ export const config = {
     gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
     maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn (a guess)
     unlockPhase: 1, // phase index that unlocks the server (1 = Series A)
+    // Phase 4 turns this on: the proxy then passes 401s and /.well-known/* through so Claude Code
+    // can sign in. While off, an upstream 401/403 is reported as an error instead, because it
+    // would otherwise start an OAuth flow that can't succeed.
+    auth: false,
   },
 
   // How often the game saves to localStorage, in seconds.
