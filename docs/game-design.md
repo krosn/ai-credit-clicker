@@ -99,10 +99,12 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 | Game phase | Budget comes from | Unlocks |
 | --- | --- | --- |
 | 1 | Management's AI budget | Manual clicking and workers |
-| 2 | Series A | MCP server via Claude Code |
-| 3 | Series B | Custom MCP client |
-| 4 | Series C | Authorized tools |
+| 2 | Series A | Product Milestones, the MCP server, AI Training |
+| 3 | Series B | Frontier models, custom MCP client |
+| 4 | Series C | ASDLC, Auto-approve, then authorized tools |
 | 5 (bonus) | Series D, and the AI founders invest | External servers with XAA |
+
+Panels stay hidden until their round closes; see [ADR-0007](design/adr/0007-unlocks-by-funding-round.md) and `unlocks` in `src/config.js`.
 
 ## Resolved decisions (2026-12-05)
 

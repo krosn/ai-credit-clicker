@@ -72,7 +72,7 @@ Each row is one JSON-RPC message. Switch on **Show HTTP headers** in the window 
 
 ## Tuning
 
-`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `unlockPhase`, `auth` (off in phase 2). If you change `port`, add the server to Claude Code again with the new URL.
+`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `auth` (off in phase 2). If you change `port`, add the server to Claude Code again with the new URL.
 
 ## Troubleshooting
 

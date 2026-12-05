@@ -85,9 +85,14 @@ export function click(cfg, s) {
   return burn(cfg, s, clickValue(cfg, s));
 }
 
+/** Whether a part of the game (a key of cfg.unlocks) has been unlocked by funding. */
+export function featureUnlocked(cfg, s, feature) {
+  return s.phase >= (cfg.unlocks[feature] ?? 0);
+}
+
 /** Whether the MCP server is funded (the player has reached the unlock phase). */
 export function mcpUnlocked(cfg, s) {
-  return s.phase >= cfg.mcp.unlockPhase;
+  return featureUnlocked(cfg, s, 'mcp');
 }
 
 /**
@@ -151,6 +156,7 @@ export function upgradeInfo(cfg, s, id) {
 }
 
 export function canBuyUpgrade(cfg, s, id) {
+  if (!featureUnlocked(cfg, s, id)) return false;
   const { cost } = upgradeInfo(cfg, s, id);
   return cost !== null && s.usage >= cost;
 }
@@ -222,6 +228,7 @@ export function purchaseList(cfg, s) {
     cost: hireCost, affordable: canHire(cfg, s),
   }];
   for (const id of UPGRADE_IDS) {
+    if (!featureUnlocked(cfg, s, id)) continue;
     const { level, max, cost } = upgradeInfo(cfg, s, id);
     items.push({
       id, name: cfg.upgrades[id].name, effect: cost === null ? 'Maxed out' : upgradeEffect(cfg, s, id),
@@ -231,13 +238,14 @@ export function purchaseList(cfg, s) {
   return { usage: s.usage, items };
 }
 
-/** Buy one thing by id. Returns { ok, error?, milestones } (error: unknown, maxed, cannot-afford). */
+/** Buy one thing by id. Returns { ok, error?, milestones } (error: unknown, locked, maxed, cannot-afford). */
 export function purchase(cfg, s, id) {
   if (!PURCHASE_IDS.includes(id)) return { ok: false, error: 'unknown', milestones: [] };
   if (id === 'hire') {
     const r = hire(cfg, s);
     return r.ok ? { ...r, milestones: r.milestones } : { ok: false, error: 'cannot-afford', milestones: [] };
   }
+  if (!featureUnlocked(cfg, s, id)) return { ok: false, error: 'locked', milestones: [] };
   if (upgradeInfo(cfg, s, id).cost === null) return { ok: false, error: 'maxed', milestones: [] };
   return buyUpgrade(cfg, s, id) ? { ok: true, milestones: [] } : { ok: false, error: 'cannot-afford', milestones: [] };
 }

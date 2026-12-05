@@ -75,7 +75,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
 
   const stateBody = (snap) => ({
     phase: snap.phase, phaseName: snap.phaseName, budget: snap.budget, totalSpend: snap.totalSpend,
-    workers: snap.workers, unlocked: snap.phase >= cfg.mcp.unlockPhase, maxBurnPerCall: cfg.mcp.maxBurnPerCall,
+    workers: snap.workers, unlocked: snap.phase >= cfg.unlocks.mcp, maxBurnPerCall: cfg.mcp.maxBurnPerCall,
     burnRate: snap.burnRate, workerRate: snap.workerRate, usage: snap.usage,
   });
   const noGame = `The game isn't open. Open ${cfg.mcp.gameUrl} in a browser and keep the tab visible.`;
@@ -99,7 +99,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     const reason = typeof body.reason === 'string' ? body.reason.slice(0, 120) : null;
     const r = await bridge.command('burn', { amount, reason });
     if (r.ok) return json(res, 200, { burned: r.burned, ...stateBody(r.state) });
-    if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.mcp.unlockPhase].name} first.` });
+    if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
     if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
   }
@@ -108,7 +108,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
     const r = await bridge.command('purchases');
     if (!r.ok) return json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
-    json(res, 200, { ...r.purchases, unlocked: r.state.phase >= cfg.mcp.unlockPhase });
+    json(res, 200, { ...r.purchases, unlocked: r.state.phase >= cfg.unlocks.mcp });
   }
 
   async function apiPurchase(req, res) {
@@ -119,7 +119,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     const r = await bridge.command('purchase', { item: body.id });
     if (r.ok) return json(res, 200, { bought: r.item, usage: r.purchases.usage, ...stateBody(r.state) });
     const messages = {
-      locked: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.mcp.unlockPhase].name} first.`,
+      locked: "That isn't unlocked yet. Close the next funding round first; GET /api/purchases lists what you can buy now.",
       unknown: 'No purchase with that id; GET /api/purchases lists the ids.',
       maxed: 'That upgrade is already maxed out.',
       'cannot-afford': 'Not enough usage to afford that yet. Usage is credits burned since the last purchase; GET /api/purchases shows prices.',

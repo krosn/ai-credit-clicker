@@ -205,3 +205,5 @@ main { flex: 1; display: flex; min-height: 0; }
 .btn.has-icon > * { grid-column: 2; }
 .btn.has-icon > .shop-icon { grid-column: 1; grid-row: 1 / span 4; align-self: center; width: 32px; height: 32px; image-rendering: pixelated; }
 .btn.has-icon:disabled .shop-icon { opacity: 0.45; filter: grayscale(0.6); }
+
+[hidden] { display: none !important; }

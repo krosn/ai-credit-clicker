@@ -91,11 +91,29 @@ export const config = {
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
     { name: 'Management budget', budget: 15_000, unlocks: 'Manual clicking and workers' },
-    { name: 'Series A', budget: 2_000_000, unlocks: 'MCP server via Claude Code' },
-    { name: 'Series B', budget: 500_000_000, unlocks: 'Your own MCP client (coming soon)' },
-    { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'Authorized tools (coming soon)' },
+    { name: 'Series A', budget: 2_000_000, unlocks: 'Product Milestones, the MCP server and AI Training' },
+    { name: 'Series B', budget: 500_000_000, unlocks: 'Frontier models and your own MCP client (coming soon)' },
+    { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'ASDLC and Auto-approve, then authorized tools (coming soon)' },
     { name: 'Series D', budget: 10_000_000_000_000_000, unlocks: 'External servers with XAA (coming soon)' },
   ],
+  // Which funding round unlocks each part of the game, as a phase index
+  // (0 = pre-funding, 1 = Series A, 2 = Series B, 3 = Series C). Before that
+  // phase the matching panel is hidden and its purchases are refused.
+  // Pre-funding is just clicking and hiring. Kevin's plan: A opens milestones and
+  // the MCP server, B opens training, frontier models and the (future) MCP client,
+  // C opens ASDLC (Auto-approve is a guess: it lands with ASDLC).
+  // AI Training is in A rather than B on purpose: Series A has a 2M budget, and
+  // hires alone can't burn that in a sensible time. See docs/design/adr/0007.
+  unlocks: {
+    milestones: 1,
+    mcp: 1,
+    training: 1,
+    frontier: 2,
+    mcpClient: 2, // not built yet
+    autoApprove: 3,
+    asdlc: 3,
+  },
+
   // Rounds after the last listed phase: Series E, F, ... with budget times this.
   laterPhaseBudgetMultiplier: 1000,
 
@@ -140,7 +158,6 @@ export const config = {
     upstream: 'http://127.0.0.1:3940', // the player's own MCP server
     gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
     maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn (a guess)
-    unlockPhase: 1, // phase index that unlocks the server (1 = Series A)
     // Phase 4 turns this on: the proxy then passes 401s and /.well-known/* through so Claude Code
     // can sign in. While off, an upstream 401/403 is reported as an error instead, because it
     // would otherwise start an OAuth flow that can't succeed.

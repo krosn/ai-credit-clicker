@@ -4,7 +4,7 @@ import {
   workerCost, gridSizeFor, seatFor, phaseInfo, createState, click, tick, hire,
   canHire, hireProgress, canStartNextPhase, startNextPhase, serialize, deserialize, burnRate,
   workerRate, clickValue, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
-  mcpBurn,
+  mcpBurn, featureUnlocked, purchase, purchaseList,
 } from '../src/game/state.js';
 
 const cfg = config;
@@ -177,6 +177,7 @@ describe('worker upgrades', () => {
 
   it('buys with usage, in order, up to the max', () => {
     const s = fresh();
+    s.phase = 3; // everything unlocked
     expect(buyUpgrade(cfg, s, 'training')).toBe(false);
     s.usage = 1e12;
     for (let i = 0; i < 5; i++) expect(buyUpgrade(cfg, s, 'training')).toBe(true);
@@ -213,7 +214,7 @@ describe('worker upgrades', () => {
 describe('game API burns', () => {
   it('scale with worker upgrades like clicks do', () => {
     const s = createState(cfg);
-    s.phase = cfg.mcp.unlockPhase;
+    s.phase = cfg.unlocks.mcp;
     s.upgrades.training = 1; // base 2
     s.upgrades.frontier = 3; // x8
     expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: true, burned: 1600 });
@@ -224,7 +225,7 @@ describe('game API burns', () => {
     const s = createState(cfg);
     expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: false, error: 'locked' });
     expect(s.totalSpend).toBe(0);
-    s.phase = cfg.mcp.unlockPhase;
+    s.phase = cfg.unlocks.mcp;
     const r = mcpBurn(cfg, s, 100);
     expect(r).toMatchObject({ ok: true, burned: 100 });
     expect(s.totalSpend).toBe(100);
@@ -233,7 +234,7 @@ describe('game API burns', () => {
 
   it('cap and validate the amount', () => {
     const s = createState(cfg);
-    s.phase = cfg.mcp.unlockPhase;
+    s.phase = cfg.unlocks.mcp;
     for (const a of [0, -1, 2.5, NaN, cfg.mcp.maxBurnPerCall + 1]) expect(mcpBurn(cfg, s, a).error).toBe('bad-amount');
     expect(mcpBurn(cfg, s, cfg.mcp.maxBurnPerCall).ok).toBe(true);
   });
@@ -242,5 +243,25 @@ describe('game API burns', () => {
     const s = createState(cfg);
     s.productMilestones = ['handshake'];
     expect(deserialize(cfg, serialize(s)).productMilestones).toEqual(['handshake']);
+  });
+});
+
+describe('funding round unlocks', () => {
+  it('opens each part of the game at its configured round', () => {
+    const s = createState(cfg);
+    expect(['milestones', 'mcp', 'training', 'frontier', 'autoApprove', 'asdlc'].filter((f) => featureUnlocked(cfg, s, f))).toEqual([]);
+    s.phase = 1;
+    expect(['milestones', 'mcp', 'training'].every((f) => featureUnlocked(cfg, s, f))).toBe(true);
+    expect(featureUnlocked(cfg, s, 'frontier')).toBe(false);
+    s.phase = 3;
+    expect(featureUnlocked(cfg, s, 'asdlc')).toBe(true);
+  });
+
+  it('refuses purchases of locked upgrades', () => {
+    const s = createState(cfg);
+    s.usage = 1e12;
+    expect(buyUpgrade(cfg, s, 'training')).toBe(false);
+    expect(purchase(cfg, s, 'training').error).toBe('locked');
+    expect(purchaseList(cfg, s).items.map((i) => i.id)).toEqual(['hire']);
   });
 });
