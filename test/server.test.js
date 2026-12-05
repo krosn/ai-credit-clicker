@@ -102,3 +102,14 @@ describe('MCP server', () => {
     expect(bridgeNoGame.status).toBe(404);
   });
 });
+
+describe('isMain', () => {
+  it('recognises the entry script by path, not by hand-built URL', async () => {
+    const { isMain } = await import('../server/index.js');
+    const { fileURLToPath, pathToFileURL } = await import('node:url');
+    const file = fileURLToPath(new URL('../server/index.js', import.meta.url));
+    expect(isMain(pathToFileURL(file).href, file)).toBe(true);
+    expect(isMain(pathToFileURL(file).href, undefined)).toBe(false);
+    expect(isMain(pathToFileURL(file).href, file + '.other')).toBe(false);
+  });
+});
