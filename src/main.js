@@ -283,6 +283,7 @@ function renderHud() {
   renderUpgrades();
 
   const unlocked = mcpUnlocked(config, s);
+  view.rackOnline = unlocked ? bridgeUp : null;
   $('mcp-status').textContent = !unlocked ? 'Locked' : bridgeUp ? 'Server online' : 'Server offline';
   $('mcp-calls').textContent = fmt(s.mcpCalls);
   $('mcp-help').textContent = !unlocked
