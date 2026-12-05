@@ -3,10 +3,11 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, startNextPhase, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, startNextPhase, mcpBurn, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
+import { connectBridge } from './bridge.js';
 
 const SAVE_KEY = 'ai-credit-clicker-save';
 const $ = (id) => document.getElementById(id);
@@ -107,6 +108,7 @@ $('next-phase').addEventListener('click', () => {
     text: `Investors hand you a fresh budget of ${fmt(p.budget)} credits and expect every one of them burned. Unlocks: ${p.unlocks}.`,
   });
   say(`${p.name}: ${fmt(p.budget)} credits to burn.`);
+  bridge.pushState(); // tell the MCP server right away, so it unlocks now
 });
 
 let resetArmed = false;
@@ -124,6 +126,40 @@ $('reset').addEventListener('click', () => {
   resetArmed = false;
   $('reset').textContent = 'Reset game';
   say('Fresh start. The budget is untouched.');
+});
+
+// ---- MCP bridge ----------------------------------------------------------------
+// The local MCP server (server/) sends commands here; the game stays in charge
+// of its own state. See docs/mcp-server.md.
+
+let bridgeUp = false;
+const snapshot = () => ({
+  phase: state.phase,
+  phaseName: phaseInfo(config, state.phase).name,
+  budget: state.budget,
+  totalSpend: state.totalSpend,
+  workers: state.workers,
+  mcpCalls: state.mcpCalls,
+});
+
+const bridge = connectBridge({
+  snapshot,
+  status(up) { bridgeUp = up; },
+  traffic(e) {
+    // Hook for the protocol console (docs/protocol-console.md): every MCP
+    // exchange the server sees lands here. For now, keep a log and show tool calls.
+    (window.game.traffic ??= []).push(e);
+    if (e.tool) say(`MCP: Claude called ${e.tool}.`);
+  },
+  command(cmd) {
+    if (cmd.type !== 'burn') return { ok: false, error: 'unknown-command' };
+    const r = mcpBurn(config, state);
+    if (!r.ok) return { ok: false, error: 'locked' };
+    view.mcpBurned(r.burned, now());
+    queueMilestones(r.milestones);
+    if (cmd.reason) say(`Claude burned ${fmt(r.burned)} credits on: ${cmd.reason}`);
+    return { ok: true, burned: r.burned, state: snapshot() };
+  },
 });
 
 // ---- loop --------------------------------------------------------------------
@@ -183,6 +219,15 @@ function renderHud() {
       : `Burn ${fmt(Math.ceil(cost - have))} more credits (${fmt(cost)})`;
   $('hire-progress').style.width = `${hireProgress(config, s) * 100}%`;
 
+  const unlocked = mcpUnlocked(config, s);
+  $('mcp-status').textContent = !unlocked ? 'Locked' : bridgeUp ? 'Server online' : 'Server offline';
+  $('mcp-calls').textContent = fmt(s.mcpCalls);
+  $('mcp-help').textContent = !unlocked
+    ? `Closing ${phaseInfo(config, config.mcp.unlockPhase).name} funds the MCP server.`
+    : bridgeUp
+      ? 'Ask Claude Code to burn credits. See docs/mcp-server.md if it can\'t find the server.'
+      : 'Run "npm run server" and add it to Claude Code (docs/mcp-server.md).';
+
   $('unlocked').textContent = phase.unlocks;
   const next = phaseInfo(config, s.phase + 1);
   $('next-title').textContent = `Pitch for ${next.name}`;
@@ -195,6 +240,6 @@ function renderHud() {
 window.addEventListener('beforeunload', () => localStorage.setItem(SAVE_KEY, serialize(state)));
 
 // Handy for poking at the game from the browser console.
-window.game = { config, get state() { return state; } };
+window.game = { config, bridge, get state() { return state; } };
 
 requestAnimationFrame(frame);

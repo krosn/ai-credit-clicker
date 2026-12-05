@@ -1,6 +1,6 @@
 # Protocol console
 
-**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** planned
+**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** planned (phase 2 publishes MCP `traffic` events as a hook, see [MCP server](mcp-server.md))
 
 ## What it is
 

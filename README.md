@@ -12,7 +12,7 @@ It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlo
 
 ## Status
 
-Phase 1 (manual burning, workers, funding rounds) is playable. Phases 2 and up are planned. Plans, decisions and open tasks live in [`docs/`](docs/).
+Phases 1 (manual burning, workers, funding rounds) and 2 (the MCP server, driven from Claude Code) are playable. Phases 3 and up are planned. To play phase 2, run `npm start` and see [docs/mcp-server.md](docs/mcp-server.md). Plans, decisions and open tasks live in [`docs/`](docs/).
 
 ## Playing
 

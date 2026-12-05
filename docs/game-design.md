@@ -52,7 +52,7 @@ Other choices made for the first version (also easy to change):
 - Clicks burn a fixed 1 credit and workers don't multiply them.
 - Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
-- The game saves to `localStorage` every few seconds. Phases 2 and up are shown as "coming soon" unlock text only.
+- The game saves to `localStorage` every few seconds. Phase 2 (the MCP server) is implemented, see [MCP server](mcp-server.md). Phases 3 and up are shown as "coming soon" unlock text only.
 
 ## How this ties to the learning phases
 

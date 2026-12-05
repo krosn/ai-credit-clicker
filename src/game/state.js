@@ -62,6 +62,7 @@ export function createState(cfg) {
     workers: cfg.startingWorkers,
     hires: 0,
     clicks: 0,
+    mcpCalls: 0, // burn_credits calls received from Claude
     milestonesSeen: [],
   };
 }
@@ -77,6 +78,18 @@ export function burn(cfg, s, amount) {
 export function click(cfg, s) {
   s.clicks += 1;
   return burn(cfg, s, cfg.creditsPerClick);
+}
+
+/** Whether the MCP server is funded (the player has reached the unlock phase). */
+export function mcpUnlocked(cfg, s) {
+  return s.phase >= cfg.mcp.unlockPhase;
+}
+
+/** A burn_credits call from the MCP server. Returns { ok, burned, milestones }. */
+export function mcpBurn(cfg, s) {
+  if (!mcpUnlocked(cfg, s)) return { ok: false, burned: 0, milestones: [] };
+  s.mcpCalls += 1;
+  return { ok: true, burned: cfg.mcp.burnPerCall, milestones: burn(cfg, s, cfg.mcp.burnPerCall) };
 }
 
 /** Advance time by `dt` seconds. Returns milestones newly reached. */
