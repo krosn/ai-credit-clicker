@@ -65,7 +65,7 @@ All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/
 
 ## Settings menu
 
-"Reset game" moved out of the side panel into a **Settings** menu (a link at the bottom of the panel). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
+"Reset game" moved out of the side panel into a **Settings** menu (a gear icon in the top-right, next to the budget bar). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
 
 ## Hiring
 
