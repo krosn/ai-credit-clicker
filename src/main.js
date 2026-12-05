@@ -14,12 +14,30 @@ const fmt = (n) => Math.floor(n).toLocaleString('en-US');
 
 let state = deserialize(config, localStorage.getItem(SAVE_KEY) ?? '') ?? createState(config);
 
-const view = new OfficeView($('office'), {
-  onBurnClick(sx, sy) {
-    const reached = click(config, state);
-    view.playerClicked(sx, sy, config.creditsPerClick, now());
-    queueMilestones(reached);
-  },
+const view = new OfficeView($('office'));
+
+// ---- the click-to-burn monitor -----------------------------------------------
+
+let hitTimer = 0;
+$('burn').addEventListener('click', (e) => {
+  const reached = click(config, state);
+  queueMilestones(reached);
+  const monitor = $('burn');
+  monitor.classList.add('hit');
+  clearTimeout(hitTimer);
+  hitTimer = setTimeout(() => monitor.classList.remove('hit'), 120);
+  const layer = $('burn-pops');
+  const r = layer.getBoundingClientRect();
+  const pop = document.createElement('span');
+  pop.className = 'pop';
+  pop.textContent = `-${config.creditsPerClick}`;
+  // keyboard activation reports 0,0, so fall back to the middle
+  const x = e.detail ? e.clientX - r.left : r.width / 2;
+  const y = e.detail ? e.clientY - r.top : r.height / 2;
+  pop.style.left = `${Math.max(4, Math.min(r.width - 40, x - 12))}px`;
+  pop.style.top = `${Math.max(4, Math.min(r.height - 20, y - 8))}px`;
+  layer.appendChild(pop);
+  setTimeout(() => pop.remove(), 800);
 });
 view.setGridSize(gridSizeFor(config, state.workers), true);
 
@@ -149,6 +167,9 @@ function renderHud() {
     : s.phase === 0 ? 'Management wants it all used.' : 'Investors want it all used.';
 
   $('workers').textContent = fmt(s.workers);
+  document.querySelector('.hint').textContent = s.workers === 0
+    ? 'An empty office. Burn some credits, then hire your first worker.'
+    : 'Drag to pan · scroll to zoom';
   const size = gridSizeFor(config, s.workers);
   $('grid').textContent = `${size}×${size}`;
   const cost = nextHireCost(config, s);

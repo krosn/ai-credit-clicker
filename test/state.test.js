@@ -48,11 +48,13 @@ describe('office grid', () => {
 });
 
 describe('burning', () => {
-  it('starts with one worker and the management budget', () => {
+  it('starts with no workers and the management budget', () => {
     const s = createState(cfg);
-    expect(s.workers).toBe(1);
+    expect(s.workers).toBe(0);
     expect(s.budget).toBe(1000);
-    expect(burnRate(cfg, s)).toBe(1);
+    expect(burnRate(cfg, s)).toBe(0);
+    tick(cfg, s, 10);
+    expect(s.totalSpend).toBe(0);
   });
 
   it('burns one credit per click and one per worker per second', () => {
@@ -67,6 +69,7 @@ describe('burning', () => {
 
   it('lets the budget go negative', () => {
     const s = createState(cfg);
+    s.workers = 1;
     tick(cfg, s, 1500);
     expect(s.budget).toBe(-500);
     expect(s.totalSpend).toBe(1500);
@@ -77,15 +80,15 @@ describe('hiring', () => {
   it('needs enough usage, and spends it without charging the budget', () => {
     const s = createState(cfg);
     expect(canHire(cfg, s)).toBe(false);
-    tick(cfg, s, 5);
+    for (let i = 0; i < 5; i++) click(cfg, s);
     expect(hireProgress(cfg, s)).toBe(0.5);
     expect(hire(cfg, s).ok).toBe(false);
-    tick(cfg, s, 7);
+    for (let i = 0; i < 7; i++) click(cfg, s);
     expect(hire(cfg, s).ok).toBe(true);
-    expect(s.workers).toBe(2);
+    expect(s.workers).toBe(1);
     expect(s.usage).toBe(2);
     expect(s.budget).toBe(1000 - 12);
-    expect(burnRate(cfg, s)).toBe(2);
+    expect(burnRate(cfg, s)).toBe(1);
   });
 
   it('can charge the budget instead', () => {
@@ -101,6 +104,7 @@ describe('phases and milestones', () => {
   it('opens the next phase only once the budget is used up', () => {
     const s = createState(cfg);
     expect(startNextPhase(cfg, s)).toBe(false);
+    s.workers = 1;
     tick(cfg, s, 1200);
     expect(canStartNextPhase(cfg, s)).toBe(true);
     expect(startNextPhase(cfg, s)).toBe(true);
@@ -117,6 +121,7 @@ describe('phases and milestones', () => {
 
   it('fires each shock milestone once', () => {
     const s = createState(cfg);
+    s.workers = 1;
     expect(tick(cfg, s, 999)).toEqual([]);
     const reached = click(cfg, s);
     expect(reached.map((m) => m.id)).toEqual(['manager']);
