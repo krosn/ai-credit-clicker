@@ -8,7 +8,7 @@ import {
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
-import { fmt, compact } from './format.js';
+import { fmt, compact, smoother } from './format.js';
 import { mcpBurn } from './game/state.js';
 import { createToolStats } from './game/toolStats.js';
 import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
@@ -345,14 +345,19 @@ function frame() {
     localStorage.setItem(SAVE_KEY, serialize(state));
     lastSave = t;
   }
-  renderHud();
+  renderHud(dt);
   requestAnimationFrame(frame);
 }
 
-function renderHud() {
+const smoothTotal = smoother();
+const smoothBudget = smoother();
+
+function renderHud(dt) {
   const s = state;
   const phase = phaseInfo(config, s.phase);
-  $('total').textContent = fmt(s.totalSpend);
+  const shownTotal = smoothTotal(s.totalSpend, dt);
+  const shownBudget = smoothBudget(s.budget, dt);
+  $('total').textContent = fmt(shownTotal);
   $('click-value').textContent = `Each click burns ${compact(clickValue(config, s))} credit${clickValue(config, s) === 1 ? '' : 's'}.`;
   $('rate').textContent = compact(burnRate(config, s));
   $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
@@ -363,9 +368,9 @@ function renderHud() {
   $('meter-fill').style.width = `${(s.budget < 0 ? 1 : left) * 100}%`;
   meter.classList.toggle('over', s.budget < 0);
   meter.classList.toggle('low', s.budget >= 0 && left < 0.25);
-  $('meter-text').textContent = s.budget < 0
-    ? `OVER BUDGET BY ${fmt(-s.budget)}`
-    : `${fmt(s.budget)} / ${fmt(phase.budget)} left`;
+  $('meter-text').textContent = shownBudget < 0
+    ? `OVER BUDGET BY ${fmt(-shownBudget)}`
+    : `${fmt(shownBudget)} / ${fmt(phase.budget)} left`;
   $('budget-note').textContent = s.budget < 0
     ? 'Still burning. Pitch the next round whenever you like.'
     : s.phase === 0 ? 'Management wants it all used.' : 'Investors want it all used.';
