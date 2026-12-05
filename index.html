@@ -77,7 +77,7 @@
           <div class="row"><span>Your server</span><span id="mcp-upstream" class="right">-</span></div>
           <div class="row"><span>Burns via API</span><span id="mcp-calls">0</span></div>
           <p class="small" id="mcp-help">Closing Series A funds the MCP server.</p>
-          <button id="open-console" class="btn btn-small">Protocol console<span class="btn-sub" id="console-count">0 messages</span></button>
+          <button id="open-console" class="btn btn-small">MCP server &amp; console<span class="btn-sub" id="console-count">0 messages</span></button>
 
           <div class="spacer"></div>
           <div class="ticker" id="ticker"></div>
@@ -95,13 +95,21 @@
         </div>
       </div>
 
-      <div class="modal hidden" id="console" role="dialog" aria-modal="true" aria-label="Protocol console">
+      <div class="modal hidden" id="console" role="dialog" aria-modal="true" aria-label="MCP server">
         <div class="modal-box wide">
           <div class="wide-head">
-            <h3>Protocol console</h3>
+            <h3>MCP server</h3>
             <button id="console-close" class="btn btn-close">Close</button>
           </div>
-          <p class="small">Every JSON-RPC message between Claude Code and your server, as the game's proxy saw it. Click a row to read it.</p>
+          <div class="srv">
+            <div class="srv-label">Add the game to Claude Code</div>
+            <div class="srv-row"><code id="srv-cmd"></code><button id="copy-cmd" class="btn btn-copy">Copy</button></div>
+            <div class="srv-label">MCP server URL (the game forwards it to your server)</div>
+            <div class="srv-row"><code id="srv-url"></code><button id="copy-url" class="btn btn-copy">Copy</button></div>
+            <p class="small" id="srv-status"></p>
+          </div>
+          <div class="srv-label">Protocol console</div>
+          <p class="small">Every MCP message (and any sign-in step, from phase 4) the game's proxy saw. Click a row to read it.</p>
           <div id="console-list" class="console-list"></div>
         </div>
       </div>

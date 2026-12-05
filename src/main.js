@@ -268,7 +268,28 @@ $('open-milestones').addEventListener('click', () => {
   open('milestones');
 });
 $('milestones-close').addEventListener('click', () => shut('milestones'));
-$('open-console').addEventListener('click', () => { renderConsole($('console-list'), traffic); open('console'); });
+const mcpUrl = `http://localhost:${config.mcp.port}/mcp`;
+const addCommand = `claude mcp add --transport http ai-credit-clicker ${mcpUrl}`;
+function openServerWindow() {
+  $('srv-cmd').textContent = addCommand;
+  $('srv-url').textContent = mcpUrl;
+  $('srv-status').textContent = !mcpUnlocked(config, state)
+    ? `Not funded yet: close ${phaseInfo(config, config.mcp.unlockPhase).name} first. You can still add it now.`
+    : !bridgeUp ? 'The game server is not running (npm start).'
+    : upstreamUp ? 'Your server is answering. Run /mcp in Claude Code to check the connection.'
+    : `Your MCP server isn't answering at ${config.mcp.upstream}. Start it (docs/mcp-server.md).`;
+  renderConsole($('console-list'), traffic);
+  open('console');
+}
+$('open-console').addEventListener('click', openServerWindow);
+view.onRackClick = openServerWindow;
+for (const [btn, el] of [['copy-cmd', 'srv-cmd'], ['copy-url', 'srv-url']]) {
+  $(btn).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($(el).textContent); $(btn).textContent = 'Copied'; }
+    catch { window.getSelection().selectAllChildren($(el)); $(btn).textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { $(btn).textContent = 'Copy'; }, 1500);
+  });
+}
 $('console-close').addEventListener('click', () => shut('console'));
 for (const id of ['milestones', 'console']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) shut(id); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut('milestones'); shut('console'); } });

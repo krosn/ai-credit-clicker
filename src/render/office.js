@@ -1,7 +1,7 @@
 // Draws the office grid on a canvas, with a camera you can zoom and pan.
 
 import { TILE, cubicleSprite, variantFor } from './sprites.js';
-import { drawRack } from './rack.js';
+import { drawRack, RACK_HEIGHT_PX, RACK_WIDTH_PX } from './rack.js';
 import { seatFor, isReplaced } from '../game/state.js';
 
 const GAP = 4; // aisle between cubicles, in art pixels
@@ -20,6 +20,7 @@ export class OfficeView {
     this.pops = [];
     this.rackOnline = null; // null = locked (hidden), else whether the MCP server is up
     this.rackHeat = 0; // 0..1, bumped by each MCP burn
+    this.onRackClick = null; // called when the player clicks the rack
     this.dpr = 1;
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -68,6 +69,12 @@ export class OfficeView {
     return { x: (wx - this.cam.x) * this.cam.zoom + this.w / 2, y: (wy - this.cam.y) * this.cam.zoom + this.h / 2 };
   }
 
+  /** Whether a point (canvas pixels) is on the MCP rack. */
+  overRack(x, y) {
+    if (this.rackOnline === null) return false;
+    return x >= this.w - 12 - RACK_WIDTH_PX && x <= this.w - 12 && y >= 12 && y <= 12 + RACK_HEIGHT_PX;
+  }
+
   bindInput() {
     const c = this.canvas;
     let press = null;
@@ -76,7 +83,7 @@ export class OfficeView {
       c.setPointerCapture(e.pointerId);
     });
     c.addEventListener('pointermove', (e) => {
-      if (!press) return;
+      if (!press) { c.style.cursor = this.overRack(e.offsetX, e.offsetY) ? 'pointer' : ''; return; }
       const dx = e.offsetX - press.x;
       const dy = e.offsetY - press.y;
       if (!press.dragging && Math.hypot(dx, dy) > DRAG_THRESHOLD) press.dragging = true;
@@ -90,7 +97,9 @@ export class OfficeView {
     });
     const end = (e) => {
       if (!press) return;
+      const clicked = !press.dragging && e.type === 'pointerup' && this.overRack(e.offsetX, e.offsetY);
       press = null;
+      if (clicked) this.onRackClick?.();
       c.style.cursor = '';
     };
     c.addEventListener('pointerup', end);
