@@ -98,8 +98,9 @@ export function buildMcpServer() {
 
   // ---- MILESTONE 8: progress notifications ----------------------------------------
   // TODO(8): add a tool that burns in several batches with a short delay between.
-  //          In its handler's second argument (`extra`), read
-  //          `extra._meta?.progressToken`; if present, call
+  //          The client asks for progress by putting a token in the tools/call
+  //          request (params._meta.progressToken, see it in the console). In your handler's second
+  //          argument (`extra`), read `extra._meta?.progressToken`; if present, call
   //          `extra.sendNotification({ method: 'notifications/progress',
   //          params: { progressToken, progress, total, message } })` after each batch.
 

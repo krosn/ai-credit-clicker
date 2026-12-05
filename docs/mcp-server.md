@@ -68,7 +68,7 @@ Only Claude Code works for this phase: claude.ai and other hosted Claude apps ca
 
 Each row is one JSON-RPC message. Switch on **Show HTTP headers** in the window to see the request line, status and headers around it (`Authorization` and cookies are cut short). The headers are plain HTTP: MCP's own fields live in the JSON body.
 
-**Where does the progress token come from?** Not a header. If the client wants progress for a request, it puts `_meta: { progressToken: ... }` inside the request's `params`, in the JSON body (a `tools/call` row shows it under `params._meta`). Your server then sends `notifications/progress` with that same token. If a call has no `progressToken`, the client didn't ask for progress, and a server that sends progress anyway is ignored. The console says which case a call was. Whether Claude Code sends one for tool calls is something to check in your own console; some clients only do when they show a progress UI.
+**Where does the progress token come from?** Not a header. If the client wants progress for a request, it puts `_meta: { progressToken: ... }` inside the request's `params`, in the JSON body (open a `tools/call` row: the request body has `params._meta.progressToken`). Your server then sends `notifications/progress` with that same token. If a call has no `progressToken`, the client didn't ask for progress, and a server that sends progress anyway is ignored. The console says which case a call was. Whether Claude Code sends one for tool calls is something to check in your own console; some clients only do when they show a progress UI.
 
 ## Tuning
 

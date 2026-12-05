@@ -75,8 +75,8 @@ describe('tracker', () => {
 describe('annotations', () => {
   it('explain whether a tools/call carried a progress token', () => {
     const call = (params) => ({ dir: 'c2s', kind: 'request', method: 'tools/call', body: { params } });
-    expect(annotate(call({ name: 'x' }))).toContain('did not ask for progress');
-    expect(annotate(call({ name: 'x', _meta: { progressToken: 7 } }))).toContain('progressToken` = 7');
+    expect(annotate(call({ name: 'x' }))).toContain('Progress token: none');
+    expect(annotate(call({ name: 'x', _meta: { progressToken: 7 } }))).toContain('Progress token: 7');
   });
 
   it('explain known messages and fall back for unknown ones', () => {
