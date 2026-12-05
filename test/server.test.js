@@ -75,9 +75,13 @@ describe('game API purchases', () => {
   it('lists prices and burn rate, and buys with usage', async () => {
     const list = await (await fetch(`${r.base}/api/purchases`)).json();
     expect(list.usage).toBe(60);
-    expect(list.items.map((i) => i.id)).toEqual(['hire', 'training', 'frontier', 'autoApprove', 'asdlc']);
+    expect(list.items.map((i) => i.id)).toEqual(['hire', 'training']); // Series A: later upgrades are still locked
     expect(list.items.find((i) => i.id === 'training')).toMatchObject({ cost: 50, affordable: true });
-    expect(list.items.find((i) => i.id === 'frontier').affordable).toBe(false);
+    state.phase = 3;
+    const later = await (await fetch(`${r.base}/api/purchases`)).json();
+    expect(later.items.map((i) => i.id)).toEqual(['hire', 'training', 'frontier', 'autoApprove', 'asdlc']);
+    expect(later.items.find((i) => i.id === 'frontier').affordable).toBe(false);
+    state.phase = 1;
     const res = await buy('training');
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -86,7 +90,10 @@ describe('game API purchases', () => {
   });
 
   it('explains why a purchase failed', async () => {
+    expect((await buy('frontier')).status).toBe(403); // locked until Series B
+    state.phase = 2;
     expect((await buy('frontier')).status).toBe(409);
+    state.phase = 1;
     expect((await buy('nonsense')).status).toBe(400);
     state.phase = 0;
     expect((await buy('training')).status).toBe(403);
@@ -249,7 +256,8 @@ describe('the reference server through the proxy', () => {
     const bought = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(bought.content[0].text).toContain('Bought AI Training');
     expect(state.upgrades.training).toBe(1);
-    const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'asdlc' } });
+    state.usage = 0;
+    const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(broke.isError).toBe(true);
     expect(broke.content[0].text).toContain('afford');
     await waitFor(() => game.completed.length === 10);

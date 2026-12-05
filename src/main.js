@@ -3,7 +3,7 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, clickValue, purchaseList, purchase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, clickValue, purchaseList, purchase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, featureUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
@@ -163,6 +163,8 @@ function upgradeText(id, level) {
 function renderUpgrades() {
   for (const id of UPGRADE_IDS) {
     const b = upgradeButtons[id];
+    b.hidden = !featureUnlocked(config, state, id);
+    if (b.hidden) continue;
     const { level, max, cost } = upgradeInfo(config, state, id);
     const u = config.upgrades[id];
     const maxed = cost === null;
@@ -339,7 +341,7 @@ function openServerWindow() {
   $('srv-cmd').textContent = addCommand;
   $('srv-url').textContent = mcpUrl;
   $('srv-status').textContent = !mcpUnlocked(config, state)
-    ? `Not funded yet: close ${phaseInfo(config, config.mcp.unlockPhase).name} first. You can still add it now.`
+    ? `Not funded yet: close ${phaseInfo(config, config.unlocks.mcp).name} first. You can still add it now.`
     : !bridgeUp ? 'The game server is not running (npm start).'
     : upstreamUp ? 'Your server is answering. Run /mcp in Claude Code to check the connection.'
     : `Your MCP server isn't answering at ${config.mcp.upstream}. Start it (docs/mcp-server.md).`;
@@ -425,7 +427,12 @@ function renderHud(dt) {
       : `Burn ${fmt(Math.ceil(cost - have))} more credits (${fmt(cost)})`;
   $('hire-progress').style.width = `${hireProgress(config, s) * 100}%`;
 
-  renderUpgrades();
+  // Parts of the game appear as funding rounds close.
+  const anyUpgrade = UPGRADE_IDS.some((id) => featureUnlocked(config, s, id));
+  $('sec-upgrades').hidden = !anyUpgrade;
+  $('open-milestones').hidden = !featureUnlocked(config, s, 'milestones');
+  $('sec-mcp').hidden = !featureUnlocked(config, s, 'mcp');
+  if (anyUpgrade) renderUpgrades();
 
   const unlocked = mcpUnlocked(config, s);
   view.rackOnline = unlocked ? bridgeUp : null;
@@ -435,7 +442,7 @@ function renderHud(dt) {
   $('console-count').textContent = `${fmt(traffic.length)} messages`;
   $('milestones-count').textContent = `${tracker.done.filter((id) => ACTIVE_MILESTONES.some((m) => m.id === id)).length} of ${ACTIVE_MILESTONES.length} done`;
   $('mcp-help').textContent = !unlocked
-    ? `Closing ${phaseInfo(config, config.mcp.unlockPhase).name} funds the MCP server. You write it.`
+    ? `Closing ${phaseInfo(config, config.unlocks.mcp).name} funds the MCP server. You write it.`
     : !bridgeUp
       ? 'The game server is not running. Run "npm start" in the game repo.'
       : !upstreamUp
