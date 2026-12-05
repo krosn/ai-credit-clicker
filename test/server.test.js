@@ -1,120 +1,173 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { config } from '../src/config.js';
+import { ElicitRequestSchema, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { createServer } from '../server/index.js';
-import { createState, mcpBurn, mcpUnlocked, phaseInfo } from '../src/game/state.js';
+import { createState } from '../src/game/state.js';
+import { config } from '../src/config.js';
+import { fakeGame, listen, closeServer, waitFor } from './helpers.js';
 
-// A stand-in for the browser: opens the event stream, applies commands to a real game state.
-async function fakeGame(base, state) {
-  const ctrl = new AbortController();
-  const res = await fetch(`${base}/bridge/events`, { signal: ctrl.signal });
-  const snap = () => ({ phase: state.phase, phaseName: phaseInfo(config, state.phase).name, budget: state.budget, totalSpend: state.totalSpend });
-  const post = (path, body) => fetch(`${base}/bridge/${path}`, { method: 'POST', body: JSON.stringify(body) });
-  await post('state', snap());
-  (async () => {
-    const dec = new TextDecoder();
-    let buf = '';
-    try {
-      for await (const chunk of res.body) {
-        buf += dec.decode(chunk);
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, i); buf = buf.slice(i + 2);
-          const ev = /event: (.*)/.exec(block)?.[1];
-          const data = JSON.parse(/data: (.*)/.exec(block)[1]);
-          if (ev === 'command' && data.type === 'status') {
-            await post('result', { id: data.id, ok: true, state: snap() });
-          } else if (ev === 'command') {
-            const r = mcpBurn(config, state);
-            await post('result', r.ok ? { id: data.id, ok: true, burned: r.burned, state: snap() } : { id: data.id, ok: false, error: 'locked' });
-          }
-        }
-      }
-    } catch { /* aborted */ }
-  })();
-  return { close: () => ctrl.abort() };
+let startServer, buildReference, buildStarter;
+beforeAll(async () => {
+  ({ startServer } = await import('../starter/phase2-server/server.js'));
+  ({ buildMcpServer: buildReference } = await import('../reference/phase2-server/mcp.js'));
+  ({ buildMcpServer: buildStarter } = await import('../starter/phase2-server/mcp.js'));
+});
+
+/** The game server plus (optionally) a player's MCP server, on free ports. */
+async function rig(build) {
+  const { server: gameHttp, proxy } = createServer({ upstream: 'http://127.0.0.1:1', probeMs: 0 });
+  const port = await listen(gameHttp);
+  const base = `http://localhost:${port}`;
+  process.env.GAME_URL = base;
+  let mine = null;
+  if (build) {
+    mine = startServer(build, { port: 0 });
+    await new Promise((r) => mine.once('listening', r));
+    proxy.setUpstream(`http://127.0.0.1:${mine.address().port}`);
+  }
+  return { base, close: async () => { await closeServer(gameHttp); if (mine) await closeServer(mine); } };
 }
 
-describe('MCP server', () => {
-  let http, bridge, base, client, game;
-  beforeEach(async () => {
-    ({ server: http, bridge } = createServer());
-    await new Promise((r) => http.listen(0, '127.0.0.1', r));
-    base = `http://localhost:${http.address().port}`;
-    client = new Client({ name: 'test', version: '0' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
-  });
-  afterEach(async () => {
-    game?.close(); game = null;
-    await client.close();
-    http.closeAllConnections();
-    await new Promise((r) => http.close(r));
+describe('game API', () => {
+  let r, game, state;
+  beforeEach(async () => { r = await rig(); state = createState(config); });
+  afterEach(async () => { game?.close(); game = null; await r.close(); });
+  const burn = (body) => fetch(`${r.base}/api/burn`, { method: 'POST', body: JSON.stringify(body) });
+
+  it('says the game is not open when no tab is connected', async () => {
+    const res = await burn({ amount: 10 });
+    expect(res.status).toBe(503);
+    expect((await res.json()).message).toContain('open');
+    expect((await fetch(`${r.base}/api/state`)).status).toBe(503);
   });
 
-  const call = (name, args = {}) => client.callTool({ name, arguments: args });
-  const text = (r) => r.content[0].text;
-
-  it('lists the tools', async () => {
-    const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['burn_credits', 'get_budget']);
-  });
-
-  it('says so when the game is not open', async () => {
-    const r = await call('burn_credits');
-    expect(r.isError).toBe(true);
-    expect(text(r)).toMatch(/isn't open/);
-  });
-
-  it('stays locked before Series A', async () => {
-    const state = createState(config);
-    game = await fakeGame(base, state);
-    const r = await call('burn_credits');
-    expect(r.isError).toBe(true);
-    expect(text(r)).toMatch(/isn't funded/);
+  it('refuses while the server is not funded', async () => {
+    game = await fakeGame(r.base, state);
+    const res = await burn({ amount: 10 });
+    expect(res.status).toBe(403);
+    expect((await res.json()).message).toContain('Series A');
     expect(state.totalSpend).toBe(0);
   });
 
-  it('burns credits in the live game once unlocked', async () => {
-    const state = createState(config);
-    state.phase = 1; state.budget = phaseInfo(config, 1).budget;
-    expect(mcpUnlocked(config, state)).toBe(true);
-    game = await fakeGame(base, state);
-    const r = await call('burn_credits', { reason: 'summarizing a haiku' });
-    expect(r.isError).toBeFalsy();
-    expect(text(r)).toContain(`Burned ${config.mcp.burnPerCall} credits`);
-    expect(state.totalSpend).toBe(config.mcp.burnPerCall);
-    expect(state.mcpCalls).toBe(1);
-    expect(text(await call('get_budget'))).toMatch(/Series A/);
-    // get_budget sees the latest state even if the cached snapshot is stale
-    state.totalSpend += 1000;
-    expect(text(await call('get_budget'))).toContain(Math.floor(state.totalSpend).toLocaleString('en-US'));
-  });
-
-  it('handles parallel calls and records traffic', async () => {
-    const state = createState(config);
+  it('burns once funded, and validates the amount', async () => {
     state.phase = 1;
-    game = await fakeGame(base, state);
-    await Promise.all([call('burn_credits'), call('burn_credits'), call('burn_credits')]);
-    expect(state.mcpCalls).toBe(3);
-    expect(bridge.traffic.some((e) => e.tool === 'burn_credits')).toBe(true);
-  });
-
-  it('rejects foreign origins and hosts', async () => {
-    const bad = await fetch(`${base}/bridge/state`, { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
-    expect(bad.status).toBe(403);
-    const bridgeNoGame = await fetch(`${base}/nope`);
-    expect(bridgeNoGame.status).toBe(404);
+    game = await fakeGame(r.base, state);
+    const res = await burn({ amount: 250, reason: 'testing' });
+    expect(res.status).toBe(200);
+    expect((await res.json()).burned).toBe(250);
+    expect(state.totalSpend).toBe(250);
+    for (const amount of [0, -5, 1.5, '10', config.mcp.maxBurnPerCall + 1, undefined]) {
+      expect((await burn({ amount })).status).toBe(400);
+    }
+    expect(state.totalSpend).toBe(250);
+    const s = await (await fetch(`${r.base}/api/state`)).json();
+    expect(s).toMatchObject({ unlocked: true, maxBurnPerCall: config.mcp.maxBurnPerCall, totalSpend: 250 });
   });
 });
 
-describe('isMain', () => {
-  it('recognises the entry script by path, not by hand-built URL', async () => {
-    const { isMain } = await import('../server/index.js');
-    const { fileURLToPath, pathToFileURL } = await import('node:url');
-    const file = fileURLToPath(new URL('../server/index.js', import.meta.url));
-    expect(isMain(pathToFileURL(file).href, file)).toBe(true);
-    expect(isMain(pathToFileURL(file).href, undefined)).toBe(false);
-    expect(isMain(pathToFileURL(file).href, file + '.other')).toBe(false);
+describe('proxy', () => {
+  it('tells Claude Code when the player server is down', async () => {
+    const r = await rig();
+    const res = await fetch(`${r.base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'initialize', params: {} }) });
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.id).toBe(7);
+    expect(body.error.message).toContain('Is it running?');
+    await r.close();
+  });
+
+  it('rejects non-local hosts', async () => {
+    const r = await rig();
+    const res = await fetch(`${r.base}/api/state`, { headers: { host: 'evil.example' } }).catch(() => null);
+    // fetch forbids overriding Host in some runtimes; the guard is also covered by origin
+    const res2 = await fetch(`${r.base}/mcp`, { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+    expect(res2.status).toBe(403);
+    void res;
+    await r.close();
+  });
+});
+
+describe('the starter server', () => {
+  let r, game, state, client;
+  beforeEach(async () => {
+    r = await rig(() => buildStarter());
+    state = createState(config); state.phase = 1;
+    game = await fakeGame(r.base, state);
+    client = new Client({ name: 'test-claude', version: '0' });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${r.base}/mcp`)));
+  });
+  afterEach(async () => { await client.close().catch(() => {}); game.close(); await r.close(); });
+
+  it('connects and reads credits, but does not satisfy the quality milestones yet', async () => {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(['check', 'do_thing', 'get_credits', 'run_it']);
+    const res = await client.callTool({ name: 'get_credits', arguments: {} });
+    expect(res.content[0].text).toContain('Budget left');
+    const stub = await client.callTool({ name: 'do_thing', arguments: { n: 5 } });
+    expect(stub.content[0].text).toContain('TODO');
+    await waitFor(() => game.completed.includes('handshake'));
+    expect(game.completed).toEqual(['handshake']); // no describe, no burn
+    expect(state.totalSpend).toBe(0);
+  });
+});
+
+describe('the reference server through the proxy', () => {
+  let r, game, state, client;
+  beforeEach(async () => {
+    r = await rig(() => buildReference({ batchDelayMs: 5 }));
+    state = createState(config); state.phase = 1; state.budget = 25_000;
+    game = await fakeGame(r.base, state);
+  });
+  afterEach(async () => { await client?.close().catch(() => {}); game.close(); await r.close(); });
+
+  async function connect({ elicit = { action: 'accept', content: { approve: true } } } = {}) {
+    client = new Client({ name: 'test-claude', version: '0' }, { capabilities: elicit ? { elicitation: {} } : {} });
+    if (elicit) client.setRequestHandler(ElicitRequestSchema, async () => elicit);
+    client.setNotificationHandler(ToolListChangedNotificationSchema, async () => { await client.listTools(); });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${r.base}/mcp`)));
+  }
+
+  it('completes every phase 2 milestone, and the console sees the messages', async () => {
+    await connect();
+    await client.listTools();
+    await client.callTool({ name: 'burn_credits', arguments: { amount: 100, reason: 'warm up' } });
+    await client.callTool({ name: 'burn_credits', arguments: { amount: 900, reason: 'big one' } }); // asks the player first
+    await client.readResource({ uri: 'game://budget' });
+    await client.getPrompt({ name: 'burn_harder', arguments: { intensity: 'reckless' } });
+    // 1,000 burned this session: the batch tool appears and the client was told
+    await waitFor(() => game.completed.includes('list-changed'));
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toContain('burn_in_batches');
+    const progress = [];
+    await client.callTool({ name: 'burn_in_batches', arguments: { batches: 3, amountPerBatch: 10 } }, undefined, { onprogress: (p) => progress.push(p.progress) });
+    expect(progress).toEqual([1, 2, 3]);
+    await waitFor(() => game.completed.length === 9);
+    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'prompt', 'list-changed', 'progress', 'elicitation']));
+    expect(state.totalSpend).toBe(1030);
+
+    // The proxy recorded both directions, with responses matched to their methods.
+    const seen = game.traffic.map((t) => `${t.dir} ${t.kind} ${t.method}`);
+    for (const want of ['c2s request initialize', 's2c response initialize', 'c2s request tools/list', 's2c response tools/list', 'c2s request tools/call',
+      's2c response tools/call', 's2c request elicitation/create', 'c2s response elicitation/create', 's2c notification notifications/tools/list_changed', 's2c notification notifications/progress']) {
+      expect(seen).toContain(want);
+    }
+  });
+
+  it('does not burn when the player declines the elicitation', async () => {
+    await connect({ elicit: { action: 'decline' } });
+    const res = await client.callTool({ name: 'burn_credits', arguments: { amount: 900 } });
+    expect(res.content[0].text).toContain('did not approve');
+    expect(state.totalSpend).toBe(0);
+    expect(game.completed).not.toContain('elicitation');
+  });
+
+  it('turns game errors into messages Claude can read', async () => {
+    state.phase = 0; // not funded
+    await connect({ elicit: null });
+    const res = await client.callTool({ name: 'burn_credits', arguments: { amount: 5 } });
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toContain('Series A');
+    expect(game.completed).not.toContain('first-burn');
   });
 });

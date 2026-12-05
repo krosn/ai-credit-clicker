@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "server": "node server/index.js",
-    "start": "node scripts/dev.mjs"
+    "start": "node scripts/dev.mjs",
+    "reference": "node reference/phase2-server/index.js"
   },
   "devDependencies": {
     "vite": "^8.4.1",

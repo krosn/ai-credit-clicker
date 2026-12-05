@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest';
+import { createTracker, describesWell, ACTIVE_MILESTONES, PRODUCT_MILESTONES } from '../src/game/productMilestones.js';
+import { annotate, label } from '../src/game/annotate.js';
+
+const rpc = (dir, kind, method, body = {}, ok = true) => ({ type: 'rpc', dir, kind, method, body, ok });
+const ids = (list) => list.map((m) => m.id);
+
+describe('describesWell', () => {
+  const good = { name: 'burn_credits', description: 'Burns credits in the game; call it when the player asks you to spend some.', inputSchema: { properties: { amount: { description: 'How many' } } } };
+  it('accepts a burn tool with a long description and described parameters', () => expect(describesWell([good])).toBe(true));
+  it('rejects a short description', () => expect(describesWell([{ ...good, description: 'Burns.' }])).toBe(false));
+  it('rejects a parameter without a description', () => expect(describesWell([{ ...good, inputSchema: { properties: { amount: {} } } }])).toBe(false));
+  it('rejects a tool with no parameters (nothing for Claude to choose)', () => expect(describesWell([{ ...good, inputSchema: { properties: {} } }])).toBe(false));
+  it('wants "burn" in the name', () => expect(describesWell([{ ...good, name: 'do_thing' }])).toBe(false));
+});
+
+describe('tracker', () => {
+  it('has phase 2 checks for every active item and teasers for the rest', () => {
+    expect(ACTIVE_MILESTONES).toHaveLength(9);
+    expect(PRODUCT_MILESTONES.filter((m) => m.phase > 2).length).toBeGreaterThan(0);
+  });
+
+  it('completes the handshake on a successful initialize only', () => {
+    const t = createTracker();
+    expect(t.observe(rpc('s2c', 'response', 'initialize', { error: {} }, false))).toEqual([]);
+    expect(ids(t.observe(rpc('s2c', 'response', 'initialize', { result: {} })))).toEqual(['handshake']);
+    expect(t.observe(rpc('s2c', 'response', 'initialize', { result: {} }))).toEqual([]); // once
+  });
+
+  it('counts a burn only while a tools/call is open', () => {
+    const t = createTracker();
+    expect(t.observe({ type: 'burn', amount: 600 })).toEqual([]); // e.g. someone ran curl
+    t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'x', arguments: { amount: 600 } } }));
+    expect(ids(t.observe({ type: 'burn', amount: 600 })).sort()).toEqual(['big-burn', 'first-burn']);
+  });
+
+  it('needs arguments for the big burn', () => {
+    const t = createTracker();
+    t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'x' } }));
+    expect(ids(t.observe({ type: 'burn', amount: 900 }))).toEqual(['first-burn']);
+  });
+
+  it('wants list_changed followed by a refresh of the tool list', () => {
+    const t = createTracker();
+    expect(t.observe(rpc('s2c', 'response', 'tools/list', { result: { tools: [] } }))).toEqual([]);
+    t.observe(rpc('s2c', 'notification', 'notifications/tools/list_changed'));
+    expect(ids(t.observe(rpc('s2c', 'response', 'tools/list', { result: { tools: [] } })))).toEqual(['list-changed']);
+  });
+
+  it('wants progress during a call, and an accepted elicitation', () => {
+    const t = createTracker();
+    expect(t.observe(rpc('s2c', 'notification', 'notifications/progress'))).toEqual([]);
+    t.observe(rpc('c2s', 'request', 'tools/call', { id: 4, params: {} }));
+    expect(ids(t.observe(rpc('s2c', 'notification', 'notifications/progress')))).toEqual(['progress']);
+    expect(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'accept' } }))).toEqual([]); // nobody asked
+    t.observe(rpc('s2c', 'request', 'elicitation/create', { id: 'e' }));
+    expect(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'decline' } }))).toEqual([]);
+    expect(ids(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'accept' } })))).toEqual(['elicitation']);
+  });
+
+  it('resumes from saved progress', () => {
+    const t = createTracker(['handshake']);
+    expect(t.observe(rpc('s2c', 'response', 'initialize', { result: {} }))).toEqual([]);
+    expect(t.done).toEqual(['handshake']);
+  });
+});
+
+describe('annotations', () => {
+  it('explain known messages and fall back for unknown ones', () => {
+    expect(annotate({ dir: 's2c', kind: 'response', method: 'tools/list', ok: true })).toContain('description');
+    expect(annotate({ dir: 'c2s', kind: 'request', method: 'x/y' })).toBe('request x/y');
+    expect(annotate({ kind: 'http-error', status: 401 })).toContain('OAuth');
+    expect(label({ kind: 'request', method: 'tools/call', body: { params: { name: 'burn_credits' } } })).toBe('tools/call burn_credits');
+  });
+});

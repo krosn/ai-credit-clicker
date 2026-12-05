@@ -62,7 +62,8 @@ export function createState(cfg) {
     workers: cfg.startingWorkers,
     hires: 0,
     clicks: 0,
-    mcpCalls: 0, // burn_credits calls received from Claude
+    mcpCalls: 0, // burns that arrived through the game API from the player's server
+    productMilestones: [], // ids of completed Product Milestones
     upgrades: { training: 0, frontier: 0, autoApprove: 0, asdlc: 0 }, // purchases made of each
     milestonesSeen: [],
   };
@@ -86,11 +87,18 @@ export function mcpUnlocked(cfg, s) {
   return s.phase >= cfg.mcp.unlockPhase;
 }
 
-/** A burn_credits call from the MCP server. Returns { ok, burned, milestones }. */
-export function mcpBurn(cfg, s) {
-  if (!mcpUnlocked(cfg, s)) return { ok: false, burned: 0, milestones: [] };
+/**
+ * A burn requested through the game API (from the player's MCP server).
+ * Returns { ok, error?, burned, milestones }. The game is the authority:
+ * it refuses while locked and caps what one call can burn.
+ */
+export function mcpBurn(cfg, s, amount) {
+  if (!mcpUnlocked(cfg, s)) return { ok: false, error: 'locked', burned: 0, milestones: [] };
+  if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
+    return { ok: false, error: 'bad-amount', burned: 0, milestones: [] };
+  }
   s.mcpCalls += 1;
-  return { ok: true, burned: cfg.mcp.burnPerCall, milestones: burn(cfg, s, cfg.mcp.burnPerCall) };
+  return { ok: true, burned: amount, milestones: burn(cfg, s, amount) };
 }
 
 /** Advance time by `dt` seconds. Returns milestones newly reached. */

@@ -116,11 +116,14 @@ export const config = {
   // you hire one more worker. After the list, sizes keep following Fibonacci.
   gridSizes: [1, 2, 3, 5, 8],
 
-  // The MCP server (phase 2). Claude Code calls it; it passes commands to the game.
+  // Phase 2: the player writes the MCP server. Claude Code connects to the game
+  // (http://localhost:<port>/mcp); the game forwards to the player's server and
+  // watches the traffic. The player's server calls the game's HTTP API to burn.
   mcp: {
-    port: 3939, // where the server listens (http://localhost:<port>/mcp)
+    port: 3939, // the game's proxy and API (http://localhost:<port>/mcp, /api/*)
+    upstream: 'http://127.0.0.1:3940', // the player's own MCP server
     gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
-    burnPerCall: 250, // credits one burn_credits call burns
+    maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn (a guess)
     unlockPhase: 1, // phase index that unlocks the server (1 = Series A)
   },
 
