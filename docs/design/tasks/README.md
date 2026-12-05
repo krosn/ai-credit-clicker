@@ -27,3 +27,5 @@ When a task is finished, set its status to `Done`, add a line on the outcome (an
 | [0003](0003-spike-xaa-grants.md) | Spike XAA grants in `oidc-provider` | 5 | Todo |
 | [0004](0004-local-https-ca-setup.md) | Script local HTTPS CA setup | 3, 4 | Todo |
 | [0005](0005-keycloak-side-by-side.md) | Try Keycloak side by side with `oidc-provider` | 4 | Todo (later) |
+| [0006](0006-refine-visual-theme.md) | Refine the visual theme | all | Todo (later) |
+| [0007](0007-humor-and-feel.md) | Define the game's humor and feel | all | Todo (later) |

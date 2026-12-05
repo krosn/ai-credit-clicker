@@ -10,6 +10,10 @@ How the game is set up and how its features work. Update these pages as we plan 
 | [`docs/design/adr/`](design/adr/) | Architecture Decision Records: one short file per decision or pivot, with the context and the trade-offs. |
 | [`docs/design/tasks/`](design/tasks/) | Work we want to do later or still need to do: spikes, follow-ups, open questions. |
 
+## Feature docs
+
+- [Protocol console](protocol-console.md): in-game view of auth and MCP traffic, with decoded tokens.
+
 ## Conventions
 
 - Write for a player who just cloned the repo. Explain the why, not only the how.
