@@ -24,19 +24,19 @@ describe('compact', () => {
 import { fmt, smoother } from '../src/format.js';
 
 describe('fmt', () => {
-  it('shows full digits below a million', () => {
+  it('shows up to four groups in full', () => {
     expect(fmt(999_999)).toBe('999,999');
+    expect(fmt(2_500_000_000)).toBe('2,500,000,000');
+    expect(fmt(999_999_999_999)).toBe('999,999,999,999');
     expect(fmt(12_345.9)).toBe('12,345');
   });
-  it('drops one unit lower from a million up, with separators', () => {
-    expect(fmt(1_000_000)).toBe('1,000K');
-    expect(fmt(1_234_567)).toBe('1,234K');
-    expect(fmt(2_500_000_000)).toBe('2,500M');
-    expect(fmt(7.5e12)).toBe('7,500B');
-    expect(fmt(3e15)).toBe('3,000T');
+  it('abbreviates beyond four groups, keeping four', () => {
+    expect(fmt(1_234_567_890_123)).toBe('1,234,567,890K');
+    expect(fmt(1e15)).toBe('1,000,000,000M');
+    expect(fmt(7.5e18)).toBe('7,500,000,000B');
   });
   it('keeps the sign', () => {
-    expect(fmt(-1_234_567)).toBe('-1,234K');
+    expect(fmt(-1_234_567_890_123)).toBe('-1,234,567,890K');
   });
 });
 
