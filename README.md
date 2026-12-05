@@ -12,17 +12,28 @@ It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlo
 
 ## Status
 
-Phases 1 (manual burning, workers, funding rounds) and 2 (build your own MCP server, driven from Claude Code) are playable. Phases 3 and up are planned. To play phase 2, run `npm start` and see [docs/mcp-server.md](docs/mcp-server.md). Plans, decisions and open tasks live in [`docs/`](docs/).
+Phases 1 (manual burning, workers, funding rounds) and 2 (build your own MCP server, driven from Claude Code) are playable. Phases 3 and up are planned. To play phase 2, see Playing below and [docs/mcp-server.md](docs/mcp-server.md). Plans, decisions and open tasks live in [`docs/`](docs/).
 
 ## Playing
 
-Needs Node 20+ and npm (no Docker).
+Needs Node 20+ and npm (no Docker). Claude Code is needed from phase 2 on.
+
+**Phase 1** (click and hire):
 
 ```sh
 npm install
-npm run dev     # open the printed localhost URL
-npm test        # game logic tests
+npm start       # the game at http://localhost:5173, plus the game server on :3939
+npm test        # game logic and server tests
 ```
+
+**Phase 2** (build your MCP server). Start things in this order:
+
+1. **Your MCP server first.** Copy `starter/phase2-server/` into your own player workspace and, in that copy, run `npm install && npm start`. It listens on <http://localhost:3940/mcp>. (Stuck? `npm run reference` here in the game repo runs a finished one.)
+2. **Then the game:** `npm start` in this repo, and open <http://localhost:5173>.
+3. **Then Claude Code:** `claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp` (the game's URL, not your server's), and run `/mcp` to check it's connected.
+4. Burn through the Management budget and pitch Series A, then open **Product Milestones**.
+
+The order is a habit more than a rule: the game and Claude Code reconnect once your server appears, and the game's sidebar says "Your server: Offline" until then. Details, the game API and troubleshooting: [docs/mcp-server.md](docs/mcp-server.md).
 
 Tune the feel (prices, budgets, milestones) in `src/config.js`.
 
