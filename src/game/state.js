@@ -77,9 +77,14 @@ export function burn(cfg, s, amount) {
   return checkMilestones(cfg, s);
 }
 
+/** Credits one click burns: worker upgrades (training, frontier, ...) apply to clicks too. */
+export function clickValue(cfg, s) {
+  return cfg.creditsPerClick * (workerRate(cfg, s) / cfg.creditsPerWorkerPerSecond);
+}
+
 export function click(cfg, s) {
   s.clicks += 1;
-  return burn(cfg, s, cfg.creditsPerClick);
+  return burn(cfg, s, clickValue(cfg, s));
 }
 
 /** Whether the MCP server is funded (the player has reached the unlock phase). */

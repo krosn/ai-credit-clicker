@@ -3,7 +3,7 @@ import { config } from '../src/config.js';
 import {
   workerCost, gridSizeFor, seatFor, phaseInfo, createState, click, tick, hire,
   canHire, hireProgress, canStartNextPhase, startNextPhase, serialize, deserialize, burnRate,
-  workerRate, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
+  workerRate, clickValue, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
   mcpBurn,
 } from '../src/game/state.js';
 
@@ -158,6 +158,16 @@ describe('worker upgrades', () => {
     expect(workerRate(cfg, s)).toBe(6 * 1024 * 10 * 10000);
     s.workers = 3;
     expect(burnRate(cfg, s)).toBe(3 * 6 * 1024 * 10 * 10000);
+  });
+
+  it('applies the same upgrades to clicks', () => {
+    const s = fresh();
+    expect(clickValue(cfg, s)).toBe(1);
+    s.upgrades.training = 1; // base 2
+    s.upgrades.frontier = 3; // x8
+    expect(clickValue(cfg, s)).toBe(16);
+    click(cfg, s);
+    expect(s.totalSpend).toBe(16);
   });
 
   it('tick burns at the upgraded rate', () => {

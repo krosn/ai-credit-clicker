@@ -3,7 +3,7 @@ import './style.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, clickValue, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
@@ -25,17 +25,19 @@ const view = new OfficeView($('office'));
 
 let hitTimer = 0;
 $('burn').addEventListener('click', (e) => {
+  const value = clickValue(config, state);
   const reached = click(config, state);
+  $('burn-prompt').textContent = `> ${config.deskPrompts[(state.clicks - 1) % config.deskPrompts.length]}`;
   queueMilestones(reached);
   const monitor = $('burn');
   monitor.classList.add('hit');
   clearTimeout(hitTimer);
-  hitTimer = setTimeout(() => monitor.classList.remove('hit'), 120);
+  hitTimer = setTimeout(() => monitor.classList.remove('hit'), 150);
   const layer = $('burn-pops');
   const r = layer.getBoundingClientRect();
   const pop = document.createElement('span');
   pop.className = 'pop';
-  pop.textContent = `-${config.creditsPerClick}`;
+  pop.textContent = `-${compact(value)}`;
   // keyboard activation reports 0,0, so fall back to the middle
   const x = e.detail ? e.clientX - r.left : r.width / 2;
   const y = e.detail ? e.clientY - r.top : r.height / 2;
@@ -297,6 +299,7 @@ function renderHud() {
   const s = state;
   const phase = phaseInfo(config, s.phase);
   $('total').textContent = fmt(s.totalSpend);
+  $('click-value').textContent = `Each click burns ${compact(clickValue(config, s))} credit${clickValue(config, s) === 1 ? '' : 's'}.`;
   $('rate').textContent = compact(burnRate(config, s));
   $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
   $('phase-name').textContent = phase.name;

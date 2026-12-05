@@ -65,7 +65,7 @@ All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/
 
 ## Settings menu
 
-"Reset game" moved out of the side panel into a **Settings** menu (a link at the bottom of the panel). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
+"Reset game" moved out of the side panel into a **Settings** menu (a gear icon in the top-right, next to the budget bar). It still takes two clicks to confirm. Escape or clicking outside closes the menu.
 
 ## Hiring
 
@@ -76,7 +76,7 @@ All the numbers live in [`src/config.js`](../src/config.js): the price steps (`w
 Other choices made for the first version (also easy to change):
 
 - You start with 0 workers. You burn by clicking a monitor-style "click to burn" button on your desk (the office itself isn't clickable, so pan and zoom never burn by accident). The grid only holds hired workers, so a 2×2 grid is 4 workers.
-- Clicks burn a fixed 1 credit and upgrades don't multiply them.
+- Clicks burn 1 credit at the start, and headcount doesn't multiply them. Worker burn-rate upgrades (training, frontier, auto-approve, ASDLC) scale clicks by the same factor: a click is worth `creditsPerClick` times the per-worker rate over its base. Your monitor's prompt cycles through the `deskPrompts` list in `src/config.js` on each click.
 - Shock scenes trigger at total-spend thresholds (1,000 / 20,000 / 250,000 / 2,500,000), not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
 - The game saves to `localStorage` every few seconds. Phase 2 (the MCP server) is implemented, see [MCP server](mcp-server.md). Phases 3 and up are shown as "coming soon" unlock text only.
