@@ -23,3 +23,4 @@ An ADR records one decision: what we chose, why, and what it costs us. When we c
 | [0002](0002-cimd-only-client-registration.md) | Client registration through CIMD only, no DCR | Accepted |
 | [0003](0003-localhost-https-local-ca.md) | Serve localhost over HTTPS with a locally trusted CA | Accepted |
 | [0004](0004-claude-code-for-claude-phase.md) | Use Claude Code for the "MCP via Claude" phase | Proposed |
+| [0005](0005-phase2-unauthenticated-local-mcp-bridge.md) | Unauthenticated local MCP server with a browser bridge in phase 2 | Accepted |

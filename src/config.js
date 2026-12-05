@@ -35,7 +35,7 @@ export const config = {
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
     { name: 'Management budget', budget: 1_000, unlocks: 'Manual clicking and workers' },
-    { name: 'Series A', budget: 25_000, unlocks: 'MCP server via Claude Code (coming soon)' },
+    { name: 'Series A', budget: 25_000, unlocks: 'MCP server via Claude Code' },
     { name: 'Series B', budget: 250_000, unlocks: 'Your own MCP client (coming soon)' },
     { name: 'Series C', budget: 2_500_000, unlocks: 'Authorized tools (coming soon)' },
     { name: 'Series D', budget: 25_000_000, unlocks: 'External servers with XAA (coming soon)' },
@@ -79,6 +79,14 @@ export const config = {
   // Grid side lengths. The office grows to the next size when it's full and
   // you hire one more worker. After the list, sizes keep following Fibonacci.
   gridSizes: [1, 2, 3, 5, 8],
+
+  // The MCP server (phase 2). Claude Code calls it; it passes commands to the game.
+  mcp: {
+    port: 3939, // where the server listens (http://localhost:<port>/mcp)
+    gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
+    burnPerCall: 250, // credits one burn_credits call burns
+    unlockPhase: 1, // phase index that unlocks the server (1 = Series A)
+  },
 
   // How often the game saves to localStorage, in seconds.
   autosaveSeconds: 5,

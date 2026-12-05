@@ -107,6 +107,11 @@ export class OfficeView {
     }, { passive: false });
   }
 
+  /** A burn that came in over MCP: a pop above the first desk. */
+  mcpBurned(amount, now) {
+    this.addPop(TILE / 2, -2, `-${amount}`, '#73eff7', 1.8, now);
+  }
+
   addPop(x, y, text, color, size, now) {
     if (this.pops.length > 120) this.pops.shift();
     this.pops.push({ x, y, text, color, size, born: now, drift: (Math.random() - 0.5) * 6 });
