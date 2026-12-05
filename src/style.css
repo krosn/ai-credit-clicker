@@ -177,3 +177,12 @@ main { flex: 1; display: flex; min-height: 0; }
 .tool-head b { color: var(--gold); font-weight: normal; }
 .tool-head span { color: var(--green); }
 .tool-desc { color: var(--dim); font-size: 8px; line-height: 1.6; margin-top: 2px; }
+
+/* The server window and milestones scroll as a whole, so an expanded message can be scrolled to the middle */
+.modal:has(.modal-box.wide) { overflow-y: auto; align-items: flex-start; padding: 4vh 0; }
+.modal-box.wide { max-height: none; overflow: visible; margin: auto; }
+.modal-box.wide .console-list, .modal-box.wide .ms-list, .modal-box.wide .tools { overflow: visible; max-height: none; }
+.modal-box.wide .console-list { padding-bottom: 45vh; } /* room to scroll the last message up to the middle */
+.msg .what { font-size: 10px; }
+.msg .note { font-size: 10px; line-height: 1.8; }
+.msg pre { font-size: 12px; line-height: 1.6; }
