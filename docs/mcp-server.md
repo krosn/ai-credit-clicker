@@ -54,7 +54,7 @@ Only Claude Code works for this phase: claude.ai and other hosted Claude apps ca
 ## In the game
 
 - The 8-bit server rack floats in the upper right once the server is funded. It catches fire on each burn that arrives from your server ([`src/render/rack.js`](../src/render/rack.js)).
-- **Click the rack** (or the **MCP server & console** button on the sidebar) to open the MCP server window: the server URL, a copyable `claude mcp add` command, your server's status and the [protocol console](protocol-console.md).
+- **Click the rack** (or the **MCP server & console** button on the sidebar) to open the MCP server window: the server URL, a copyable `claude mcp add` command, your server's status, the tools it lists (with descriptions and a count of successful calls each, a failed or `isError` call doesn't count) and the [protocol console](protocol-console.md).
 - **Product Milestones** (lower-left) opens the quest list.
 
 ## Tuning
