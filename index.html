@@ -126,8 +126,12 @@
           <div>
             <h3>Settings</h3>
             <p class="small">Progress saves in this browser every few seconds.</p>
-            <label class="toggle"><input type="checkbox" id="sound-on" /> Sound (music and clicks)</label>
-            <label class="toggle">Volume <input type="range" id="volume" min="0" max="100" /></label>
+            <div class="small">Music</div>
+            <label class="toggle"><input type="checkbox" id="music-mute" /> Mute</label>
+            <label class="toggle">Volume <input type="range" id="music-volume" min="0" max="100" /></label>
+            <div class="small">Click sounds</div>
+            <label class="toggle"><input type="checkbox" id="sfx-mute" /> Mute</label>
+            <label class="toggle">Volume <input type="range" id="sfx-volume" min="0" max="100" /></label>
             <button id="reset" class="btn">Reset game</button>
             <button id="settings-close" class="btn btn-close">Close</button>
           </div>
