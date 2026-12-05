@@ -1,0 +1,47 @@
+// Test stand-ins: a fake browser (the game tab) and a way to start MCP servers on free ports.
+import { config } from '../src/config.js';
+import { mcpBurn, phaseInfo } from '../src/game/state.js';
+import { createTracker } from '../src/game/productMilestones.js';
+
+/** Plays the part of the browser: holds game state, answers bridge commands, feeds the tracker like main.js does. */
+export async function fakeGame(base, state, { onBurn } = {}) {
+  const ctrl = new AbortController();
+  const res = await fetch(`${base}/bridge/events`, { signal: ctrl.signal });
+  const tracker = createTracker();
+  const traffic = [];
+  const completed = [];
+  const snap = () => ({ phase: state.phase, phaseName: phaseInfo(config, state.phase).name, budget: state.budget, totalSpend: state.totalSpend, workers: state.workers });
+  const post = (path, body) => fetch(`${base}/bridge/${path}`, { method: 'POST', body: JSON.stringify(body) });
+  const feed = (e) => { for (const m of tracker.observe(e)) completed.push(m.id); };
+  await post('state', snap());
+  (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for await (const chunk of res.body) {
+        buf += dec.decode(chunk);
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = /event: (.*)/.exec(block)?.[1];
+          const data = JSON.parse(/data: (.*)/.exec(block)[1]);
+          if (ev === 'traffic') { traffic.push(data); feed({ type: 'rpc', ...data, ok: data.ok }); }
+          if (ev !== 'command') continue;
+          if (data.type === 'status') { await post('result', { id: data.id, ok: true, state: snap() }); continue; }
+          const r = mcpBurn(config, state, data.amount);
+          if (r.ok) { onBurn?.(data); feed({ type: 'burn', amount: r.burned }); }
+          await post('result', r.ok ? { id: data.id, ok: true, burned: r.burned, state: snap() } : { id: data.id, ok: false, error: r.error });
+        }
+      }
+    } catch { /* aborted */ }
+  })();
+  return { traffic, completed, tracker, close: () => ctrl.abort() };
+}
+
+export const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+export const closeServer = (server) => new Promise((resolve) => { server.closeAllConnections?.(); server.close(() => resolve()); });
+export const waitFor = async (fn, ms = 3000) => {
+  const t = Date.now();
+  while (Date.now() - t < ms) { if (fn()) return; await new Promise((r) => setTimeout(r, 20)); }
+  throw new Error('timed out waiting');
+};

@@ -18,7 +18,8 @@ export class Bridge {
     this.clients = new Set(); // open SSE responses, newest last
     this.pending = new Map(); // command id -> { resolve, timer }
     this.snapshot = null; // last state summary the browser told us about
-    this.traffic = []; // recent MCP exchanges, for the protocol console
+    this.traffic = []; // recent MCP messages, for the protocol console
+    this.upstreamUp = false; // whether the player's MCP server answers
   }
 
   /** True when a game tab is connected. */
@@ -32,7 +33,8 @@ export class Bridge {
     // A heartbeat lets the game notice a dead connection and reconnect.
     const beat = setInterval(() => this.send(res, 'ping', {}), this.heartbeatMs);
     res.on('close', () => { clearInterval(beat); this.clients.delete(res); });
-    this.send(res, 'hello', { at: Date.now() });
+    this.send(res, 'hello', { at: Date.now(), upstreamUp: this.upstreamUp });
+    for (const t of this.traffic.slice(-100)) this.send(res, 'traffic', t); // catch a fresh tab up
   }
 
   send(res, event, data) {
@@ -41,6 +43,12 @@ export class Bridge {
 
   broadcast(event, data) {
     for (const res of this.clients) this.send(res, event, data);
+  }
+
+  setUpstream(up) {
+    if (up === this.upstreamUp) return;
+    this.upstreamUp = up;
+    this.broadcast('upstream', { up });
   }
 
   /** The browser reports its latest state (phase, budget, ...). */
@@ -78,13 +86,12 @@ export class Bridge {
   }
 
   /**
-   * Record an MCP exchange. Hook for the protocol console: the game gets these
-   * as `traffic` events, so it can show them (see docs/protocol-console.md).
+   * Record one JSON-RPC message seen by the proxy. The game gets these as
+   * `traffic` events for the protocol console and Product Milestones.
    */
   logTraffic(entry) {
-    const e = { at: Date.now(), ...entry };
-    this.traffic.push(e);
+    this.traffic.push(entry);
     if (this.traffic.length > 200) this.traffic.shift();
-    this.broadcast('traffic', e);
+    this.broadcast('traffic', entry);
   }
 }

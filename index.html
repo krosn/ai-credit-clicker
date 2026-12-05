@@ -43,6 +43,10 @@
             </button>
             <p class="small"><span id="click-value">Each click burns 1 credit.</span></p>
           </div>
+          <button id="open-milestones" class="floaty" aria-haspopup="dialog">
+            <span class="floaty-title">Product Milestones</span>
+            <span class="floaty-sub" id="milestones-count">0 of 9 done</span>
+          </button>
           <div class="hint">Drag to pan · scroll to zoom</div>
         </section>
 
@@ -69,14 +73,38 @@
           </button>
 
           <h2>MCP server</h2>
-          <div class="row"><span>Status</span><span id="mcp-status" class="right">Locked</span></div>
-          <div class="row"><span>Claude calls</span><span id="mcp-calls">0</span></div>
+          <div class="row"><span>Game link</span><span id="mcp-status" class="right">Locked</span></div>
+          <div class="row"><span>Your server</span><span id="mcp-upstream" class="right">-</span></div>
+          <div class="row"><span>Burns via API</span><span id="mcp-calls">0</span></div>
           <p class="small" id="mcp-help">Closing Series A funds the MCP server.</p>
+          <button id="open-console" class="btn btn-small">Protocol console<span class="btn-sub" id="console-count">0 messages</span></button>
 
           <div class="spacer"></div>
           <div class="ticker" id="ticker"></div>
         </aside>
       </main>
+
+      <div class="modal hidden" id="milestones" role="dialog" aria-modal="true" aria-label="Product Milestones">
+        <div class="modal-box wide">
+          <div class="wide-head">
+            <h3>Product Milestones</h3>
+            <button id="milestones-close" class="btn btn-close">Close</button>
+          </div>
+          <p class="small" id="milestones-intro"></p>
+          <ul id="milestones-list" class="ms-list"></ul>
+        </div>
+      </div>
+
+      <div class="modal hidden" id="console" role="dialog" aria-modal="true" aria-label="Protocol console">
+        <div class="modal-box wide">
+          <div class="wide-head">
+            <h3>Protocol console</h3>
+            <button id="console-close" class="btn btn-close">Close</button>
+          </div>
+          <p class="small">Every JSON-RPC message between Claude Code and your server, as the game's proxy saw it. Click a row to read it.</p>
+          <div id="console-list" class="console-list"></div>
+        </div>
+      </div>
 
       <div class="modal hidden" id="settings" role="dialog" aria-modal="true" aria-label="Settings">
         <div class="modal-box settings-box">

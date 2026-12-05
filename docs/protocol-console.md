@@ -1,6 +1,6 @@
 # Protocol console
 
-**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** planned (phase 2 publishes MCP `traffic` events as a hook, see [MCP server](mcp-server.md))
+**Phase:** 2 onward (most useful from phase 4)  ·  **Status:** phase 2 MVP implemented (JSON-RPC from the game's [MCP proxy](mcp-server.md), annotated); auth traffic comes in phase 4
 
 ## What it is
 
@@ -17,6 +17,10 @@ Each entry is one HTTP exchange (or one MCP message on stdio), grouped into flow
 - **Response:** status, relevant headers, body pretty-printed.
 - **Tokens:** any JWT found in a header, body or parameter (access tokens, ID tokens, ID-JAGs, client assertions) is decoded into header and payload, with claims annotated (`aud`, `iss`, `scope`, `exp` as a relative time, `client_id`, `resource`). Opaque tokens are labelled as opaque.
 - **Explanations:** a short "what just happened" line per step, linking the relevant spec section or game doc. This is where the teaching happens.
+
+## Phase 2 MVP
+
+The game's proxy records every JSON-RPC message in both directions: client to server (requests, notifications, responses to server requests) and server to client (responses, notifications such as `list_changed` and `progress`, requests such as `elicitation/create`). Each row shows direction, method, a one-line annotation ("what just happened", from `src/game/annotate.js`) and the pretty-printed JSON. The same stream feeds [Product Milestones](product-milestones.md). Bodies of `tools/call` results are shown in full; nothing is filtered because only MCP traffic passes through the proxy.
 
 ## What counts as auth or MCP traffic
 

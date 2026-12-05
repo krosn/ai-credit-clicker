@@ -4,6 +4,7 @@ import {
   workerCost, gridSizeFor, seatFor, phaseInfo, createState, click, tick, hire,
   canHire, hireProgress, canStartNextPhase, startNextPhase, serialize, deserialize, burnRate,
   workerRate, clickValue, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
+  mcpBurn,
 } from '../src/game/state.js';
 
 const cfg = config;
@@ -209,5 +210,31 @@ describe('worker upgrades', () => {
     const s = deserialize(cfg, old);
     expect(s.totalSpend).toBe(5);
     expect(s.upgrades.asdlc).toBe(0);
+  });
+});
+
+describe('game API burns', () => {
+  it('refuse while locked and burn once Series A is reached', () => {
+    const s = createState(cfg);
+    expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: false, error: 'locked' });
+    expect(s.totalSpend).toBe(0);
+    s.phase = cfg.mcp.unlockPhase;
+    const r = mcpBurn(cfg, s, 100);
+    expect(r).toMatchObject({ ok: true, burned: 100 });
+    expect(s.totalSpend).toBe(100);
+    expect(s.mcpCalls).toBe(1);
+  });
+
+  it('cap and validate the amount', () => {
+    const s = createState(cfg);
+    s.phase = cfg.mcp.unlockPhase;
+    for (const a of [0, -1, 2.5, NaN, cfg.mcp.maxBurnPerCall + 1]) expect(mcpBurn(cfg, s, a).error).toBe('bad-amount');
+    expect(mcpBurn(cfg, s, cfg.mcp.maxBurnPerCall).ok).toBe(true);
+  });
+
+  it('keep saved Product Milestones across a save and load', () => {
+    const s = createState(cfg);
+    s.productMilestones = ['handshake'];
+    expect(deserialize(cfg, serialize(s)).productMilestones).toEqual(['handshake']);
   });
 });

@@ -1,69 +1,74 @@
-# MCP server (phase 2)
+# Phase 2: build your MCP server
 
-**Phase:** 2  ·  **Status:** implemented
+**Phase:** 2  ·  **Status:** implemented (redesign, [ADR-0006](design/adr/0006-player-builds-the-phase2-server.md))
 
 ## What it is
 
-Closing **Series A** funds the game's MCP server. It exposes tools that let an AI client, here Claude Code, burn credits in the game you have open in your browser. You ask Claude to burn credits, Claude calls the tool over MCP, and your bill goes up on screen.
+Closing **Series A** funds an MCP server, and **you write it**. The game gives you a starter with one working tool (`get_credits`) and a few stubs with bad names and no descriptions. Claude Code connects to the game at `http://localhost:3939/mcp`; the game forwards that traffic to your server and shows every message in the [protocol console](protocol-console.md). Management's wishes appear as [Product Milestones](product-milestones.md); each one teaches an MCP concept.
 
-| Tool | What it does |
+You learn that:
+
+- an MCP server is a program that answers JSON-RPC (`initialize`, `tools/list`, `tools/call`, ...);
+- Claude chooses tools from their **names, descriptions and input schemas**, so writing them well is the job;
+- servers can also offer **resources**, **prompts**, **list_changed** and **progress** notifications, and ask the user for a decision with **elicitation**.
+
+## How it fits together
+
+```
+Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your server :3940/mcp
+                      │ records every JSON-RPC message          │
+                      ▼                                          │ calls the game's API
+               protocol console, Product Milestones              ▼
+                                                   game :3939/api/burn, /api/state
+```
+
+- **Your server** (`starter/phase2-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits.
+- **The game's proxy** forwards everything under `/mcp` (and `/.well-known/*`) to `mcp.upstream`, unchanged, and keeps a copy of each message for the console. If your server is down, Claude Code gets a clear error and the game shows "Your server: offline".
+- The browser stays the owner of game state. The game API relays burns to the open tab over the existing event stream; if no tab is open it answers `503`.
+- Only `127.0.0.1` is bound, and non-local `Host`/`Origin` get a `403` (DNS rebinding guard). There is no auth yet; phase 4 adds it to *your* server.
+
+### Game API (for your server)
+
+| Request | Response |
 | --- | --- |
-| `burn_credits` | Burns `mcp.burnPerCall` credits (250 by default). Takes an optional `reason`, which shows up in the game's news ticker. |
-|  `get_budget` | Reads total spend, remaining budget and the current phase. Burns nothing. |
-
-Before Series A closes, `burn_credits` answers with an error explaining the server isn't funded yet. If the game isn't open, it tells Claude to ask you to open it. Error results (`isError`) are how an MCP tool tells the model something went wrong without breaking the protocol.
-
-## How it works
-
-```
-Claude Code ──MCP (Streamable HTTP, POST /mcp)──▶ server ──SSE "command"──▶ browser (the game)
-                                                    ▲                             │
-                                                    └──── POST /bridge/result ────┘
-```
-
-- The server is `server/index.js`, a plain Node HTTP server on `127.0.0.1:3939`. No Docker.
-- **The game owns its state.** The browser runs the clock and the saves, so the server never keeps a second copy. The browser opens an event stream (`GET /bridge/events`); when Claude calls `burn_credits`, the server sends a `burn` command down that stream, the game applies it (`mcpBurn` in `src/game/state.js`) and posts the result back, and only then does the tool call return. If the game doesn't answer in 5 seconds, the tool reports a timeout.
-- The browser also posts a state snapshot (`POST /bridge/state`) every 2 seconds and right after you pitch a new round. The server uses it to gate the tools before sending anything to the game. The game checks the phase again on its own, since it is the authority.
-- The MCP endpoint is **stateless**: each request gets a fresh `McpServer` and transport. That's all this phase needs, because the state is in the game.
-- Only `127.0.0.1` is bound, and requests with a non-local `Host` or `Origin` get a `403`, which is the MCP spec's guard against DNS rebinding.
-- There is **no authentication** yet. That's deliberate: phase 2 teaches the shape of MCP (tools, calls, results). Phase 4 puts an authorization server in front of `/mcp`; the server is split into `bridge.js` (talking to the game), `mcp.js` (the tools) and `index.js` (HTTP) so that auth can be added in one place. See [ADR-0005](design/adr/0005-phase2-unauthenticated-local-mcp-bridge.md).
+| `GET /api/state` | `{ phase, phaseName, budget, totalSpend, workers, unlocked, maxBurnPerCall }` |
+| `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
 
 ## Setup
 
-1. `npm install`, then `npm start`. This runs the game at <http://localhost:5173> and the MCP server at <http://localhost:3939/mcp>. (`npm run dev` and `npm run server` run each half alone.)
-2. Add the server to Claude Code:
+1. In the game repo: `npm install`, `npm start`. The game is at <http://localhost:5173>, the proxy and API at <http://localhost:3939>.
+2. Copy `starter/phase2-server/` into your own repo (the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn) has one) and run `npm install && npm start` there. It listens on <http://localhost:3940/mcp>.
+3. Add the game as the MCP server in Claude Code (note: the *game's* URL, not yours):
 
    ```
    claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp
    ```
 
-   Or commit a `.mcp.json` next to your work, like the one in the [player workspace](https://github.com/krosn/ai-credit-clicker-krosn/tree/main/configs/phase2-mcp-server).
-3. In Claude Code, run `/mcp` to check it shows as connected.
-4. Play the game until you've burned the Management budget, then pitch for Series A. The sidebar's **MCP server** panel switches from *Locked* to *Server online*.
-5. Ask Claude: "Burn 10 rounds of credits in AI Credit Clicker, with a funny reason each time." Watch the meter.
+4. In the game, burn the Management budget and pitch for Series A. The sidebar shows your server's status and the milestone count.
+5. Open **Product Milestones**, ask Claude to use the tools, watch the console, and edit your server. Restart it after each change, then run `/mcp` in Claude Code to reconnect.
+
+The starter's README walks through each milestone. If you get stuck, `reference/phase2-server/` is a complete answer.
 
 Only Claude Code works for this phase: claude.ai and other hosted Claude apps call MCP servers from Anthropic's cloud, which can't reach your `localhost` ([ADR-0004](design/adr/0004-claude-code-for-claude-phase.md)).
 
 ## In the game
 
-Once the server is funded, an 8-bit server rack floats in the upper right corner of the office view. Its LEDs are green while the server is online, and each burn that arrives from Claude sets it on fire for a few seconds (and pops the credits above the first desk). The rack is drawn by `src/render/rack.js`.
+- The 8-bit server rack floats in the upper right once the server is funded. It catches fire on each burn that arrives from your server ([`src/render/rack.js`](../src/render/rack.js)).
+- **Product Milestones** (lower-left) and **Protocol console** (a button on the MCP panel) open overlays.
 
 ## Tuning
 
-`mcp` in [`src/config.js`](../src/config.js): `port`, `gameUrl` (shown in error messages), `burnPerCall`, and `unlockPhase`. If you change `port`, add the server to Claude Code again with the new URL.
-
-## Protocol console hook
-
-Every MCP request the server handles is published as a `traffic` event on the same stream, with the method, tool name, status and duration. The game keeps them in `window.game.traffic` and shows tool calls in the ticker. Rendering them in the full [protocol console](protocol-console.md) is left for later (task [0009](design/tasks/0009-protocol-console-mvp.md)).
+`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `unlockPhase`. If you change `port`, add the server to Claude Code again with the new URL.
 
 ## Troubleshooting
 
-- **Claude says the game isn't open:** open <http://localhost:5173> and keep the tab visible; some browsers throttle hidden tabs.
-- **"Server offline" in the sidebar:** `npm run server` isn't running, or something else is using port 3939.
-- **Restarted the server?** The game tab reconnects by itself (retrying every 1 to 10 seconds, and noticing a silent connection through the server's 15-second heartbeat), so you don't need to refresh.
-- **Several tabs:** commands go to the most recently connected tab.
+- **Claude can't connect:** is your server running? The sidebar says "Your server: offline" when the proxy can't reach `mcp.upstream`.
+- **Tool calls say the game isn't open:** open <http://localhost:5173> and keep the tab visible; browsers throttle hidden tabs.
+- **Claude doesn't see your new tool:** restart your server and reconnect with `/mcp`. Sessions don't survive a restart.
+- **The game tab reconnects by itself** if the game server restarts (retry with backoff, 15-second heartbeat). With several tabs, the newest one receives commands.
 
 ## Related
 
-- ADRs: [0004](design/adr/0004-claude-code-for-claude-phase.md), [0005](design/adr/0005-phase2-unauthenticated-local-mcp-bridge.md)
-- Tasks: [0009](design/tasks/0009-protocol-console-mvp.md)
+- ADRs: [0004](design/adr/0004-claude-code-for-claude-phase.md), [0005](design/adr/0005-phase2-unauthenticated-local-mcp-bridge.md), [0006](design/adr/0006-player-builds-the-phase2-server.md)
+- Docs: [Product Milestones](product-milestones.md), [Protocol console](protocol-console.md)
+- Tasks: [0009](design/tasks/0009-protocol-console-mvp.md), [0011](design/tasks/0011-phase2-redesign-progress.md)

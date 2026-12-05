@@ -1,17 +1,17 @@
-// Local server for the MCP phase. One process, two jobs:
-//   POST /mcp        the MCP endpoint (Streamable HTTP) that Claude Code talks to
-//   /bridge/*        the connection to the game open in your browser
+// The game's local server. One process, three jobs:
+//   /mcp, /.well-known/*   a recording proxy to the player's own MCP server
+//   /api/*                 the game's HTTP API (what the player's server calls)
+//   /bridge/*              the connection to the game open in your browser
 //
 // No auth yet: it only listens on 127.0.0.1. Phase 4 puts an authorization
-// server in front of /mcp (see docs/design/adr).
+// server in front of the player's server (see docs/design/adr).
 
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { config } from '../src/config.js';
 import { Bridge } from './bridge.js';
-import { createMcpServer } from './mcp.js';
+import { createProxy } from './proxy.js';
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 const isLocalOrigin = (o) => { try { return LOCAL.test(new URL(o).host); } catch { return false; } };
@@ -23,7 +23,8 @@ async function readJson(req) {
   return raw ? JSON.parse(raw) : undefined;
 }
 
-export function createServer({ cfg = config, bridge = new Bridge() } = {}) {
+export function createServer({ cfg = config, bridge = new Bridge(), upstream = cfg.mcp.upstream, probeMs = 3000 } = {}) {
+  const proxy = createProxy({ upstream, onMessage: (e) => bridge.logTraffic(e) });
   const json = (res, status, body) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(body));
@@ -43,7 +44,9 @@ export function createServer({ cfg = config, bridge = new Bridge() } = {}) {
 
     const path = new URL(req.url, 'http://localhost').pathname;
     try {
-      if (path === '/mcp') return await handleMcp(req, res);
+      if (path === '/mcp' || path.startsWith('/.well-known/')) return await proxy.handle(req, res);
+      if (path === '/api/state' && req.method === 'GET') return await apiState(res);
+      if (path === '/api/burn' && req.method === 'POST') return await apiBurn(req, res);
       if (path === '/bridge/events' && req.method === 'GET') {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
         bridge.addClient(res);
@@ -64,35 +67,49 @@ export function createServer({ cfg = config, bridge = new Bridge() } = {}) {
     }
   });
 
-  // Stateless MCP: a fresh server and transport per request. Simple, and fine
-  // here because all the state lives in the game.
-  async function handleMcp(req, res) {
-    if (req.method !== 'POST') {
-      res.setHeader('allow', 'POST');
-      return json(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed' }, id: null });
-    }
-    const body = await readJson(req);
-    const started = Date.now();
-    const msgs = Array.isArray(body) ? body : [body];
-    res.on('finish', () => {
-      for (const m of msgs) {
-        if (!m?.method) continue;
-        bridge.logTraffic({
-          method: m.method,
-          tool: m.method === 'tools/call' ? m.params?.name : undefined,
-          status: res.statusCode,
-          ms: Date.now() - started,
-        });
-      }
-    });
-    const mcp = createMcpServer(bridge, cfg);
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    res.on('close', () => { transport.close(); mcp.close(); });
-    await mcp.connect(transport);
-    await transport.handleRequest(req, res, body);
+  // ---- the game API ----------------------------------------------------------
+
+  const stateBody = (snap) => ({
+    phase: snap.phase, phaseName: snap.phaseName, budget: snap.budget, totalSpend: snap.totalSpend,
+    workers: snap.workers, unlocked: snap.phase >= cfg.mcp.unlockPhase, maxBurnPerCall: cfg.mcp.maxBurnPerCall,
+  });
+  const noGame = `The game isn't open. Open ${cfg.mcp.gameUrl} in a browser and keep the tab visible.`;
+
+  async function apiState(res) {
+    if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    const r = await bridge.command('status'); // live numbers, not the 2-second-old snapshot
+    const snap = r.ok ? r.state : bridge.snapshot;
+    if (!snap) return json(res, 504, { error: 'timeout', message: "The game is open but didn't answer." });
+    json(res, 200, stateBody(snap));
   }
 
-  return { server, bridge };
+  async function apiBurn(req, res) {
+    let body;
+    try { body = await readJson(req); } catch { return json(res, 400, { error: 'bad-json', message: 'Send a JSON body like {"amount": 250}.' }); }
+    const amount = body?.amount;
+    if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
+      return json(res, 400, { error: 'bad-amount', message: `amount must be a whole number from 1 to ${cfg.mcp.maxBurnPerCall}.` });
+    }
+    if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    const reason = typeof body.reason === 'string' ? body.reason.slice(0, 120) : null;
+    const r = await bridge.command('burn', { amount, reason });
+    if (r.ok) return json(res, 200, { burned: r.burned, ...stateBody(r.state) });
+    if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.mcp.unlockPhase].name} first.` });
+    if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
+    json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+  }
+
+  // Is the player's server up? The sidebar shows it.
+  let probeTimer = null;
+  if (probeMs) {
+    const check = async () => bridge.setUpstream(await proxy.probe());
+    check();
+    probeTimer = setInterval(check, probeMs);
+    probeTimer.unref();
+  }
+  server.on('close', () => clearInterval(probeTimer));
+
+  return { server, bridge, proxy };
 }
 
 // Compare real paths: building a file:// URL by hand breaks on Windows (C:\ paths).
@@ -104,7 +121,7 @@ if (isMain(import.meta.url, process.argv[1])) {
   const { server } = createServer();
   const { port } = config.mcp;
   server.listen(port, '127.0.0.1', () => {
-    console.log(`MCP server listening on http://localhost:${port}/mcp`);
+    console.log(`Game server listening on http://localhost:${port} (MCP proxy: /mcp -> ${config.mcp.upstream}, game API: /api)`);
     console.log(`Add it to Claude Code: claude mcp add --transport http ai-credit-clicker http://localhost:${port}/mcp`);
   });
 }
