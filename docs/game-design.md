@@ -80,13 +80,13 @@ Other choices made for the first version (also easy to change):
 
 - You start with 0 workers. You burn by clicking a monitor-style "click to burn" button on your desk (the office itself isn't clickable, so pan and zoom never burn by accident). The grid only holds hired workers, so a 2×2 grid is 4 workers.
 - Clicks burn 1 credit at the start, and headcount doesn't multiply them. Worker burn-rate upgrades (training, frontier, auto-approve, ASDLC) scale clicks by the same factor: a click is worth `creditsPerClick` times the per-worker rate over its base. Your monitor's prompt cycles through the `deskPrompts` list in `src/config.js` on each click.
-- Shock scenes trigger at total-spend thresholds (15,000 / 2 million / 500 million / 10 trillion), set to land near the end of each round, not at phase changes.
+- Shock scenes trigger at total-spend thresholds (500 / 2 million / 500 million / 10 trillion), set to land near the end of each round, not at phase changes.
 - Workers are seated in square shells from the top-left, so nobody moves when the grid grows.
 - The game saves to `localStorage` every few seconds. Phase 2 (the MCP server) is implemented, see [MCP server](mcp-server.md). Phases 3 and up are shown as "coming soon" unlock text only.
 
 ## Pacing
 
-Kevin found the game ran away once the first few multipliers were bought, so on 2026-12-05 budgets and upgrade prices were raised. The budgets are now 15,000 (management), 2 million (Series A), 500 million (Series B), 10 trillion (Series C), 10 quadrillion (Series D), then 1,000 times more each round. Upgrade prices went up by roughly cost × (cost / 50)^0.25 (so the first ones barely changed and the late ones are several times dearer).
+Kevin found the game ran away once the first few multipliers were bought, so on 2026-12-05 budgets and upgrade prices were raised. The budgets are now 500 (management, cut from 15,000 on 2026-12-05 once upgrades were locked before Series A), 2 million (Series A), 500 million (Series B), 10 trillion (Series C), 10 quadrillion (Series D), then 1,000 times more each round. Upgrade prices went up by roughly cost × (cost / 50)^0.25 (so the first ones barely changed and the late ones are several times dearer).
 
 To pick the numbers, a simple script played the game like a fairly keen player: 4 clicks a second, always buying the hire or upgrade with the best extra burn per usage spent. Without ever using MCP it took about 5 minutes to burn the management budget, about 25 minutes for Series A, about 17 for Series B and about 10 for Series C. Real players will be slower or faster, so treat these as a starting point.
 
