@@ -23,7 +23,7 @@ Everything in the side panel was visible from the first second. Kevin wanted eac
 
 - Kevin's wording put AI Training and Frontier models in Series B. **AI Training is in Series A instead**, because Series A has a 2,000,000 budget and hires alone (about 1 credit per second each) would take days to burn it. Move it by editing `unlocks.training`; if it goes to Series B, the Series A budget has to come down.
 - Auto-approve in Series C is a guess. It is one line in `config.unlocks`.
-- Pre-funding without upgrades means the 15,000 budget is burned by clicks and hires only. Not play-tested; see task 0008.
+- Pre-funding without upgrades means the 500 budget is burned by clicks and hires only. Not play-tested; see task 0008.
 - `mcp.unlockPhase` is gone; the MCP server now reads `unlocks.mcp`.
 
 ## Still to do

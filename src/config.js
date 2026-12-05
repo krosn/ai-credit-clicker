@@ -90,7 +90,7 @@ export const config = {
   // Budgets, one per phase. Burn through a budget (it can go negative) and
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
-    { name: 'Management budget', budget: 15_000, unlocks: 'Manual clicking and workers' },
+    { name: 'Management budget', budget: 500, unlocks: 'Manual clicking and workers' },
     { name: 'Series A', budget: 2_000_000, unlocks: 'Product Milestones, the MCP server and AI Training' },
     { name: 'Series B', budget: 500_000_000, unlocks: 'Frontier models and your own MCP client (coming soon)' },
     { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'ASDLC and Auto-approve, then authorized tools (coming soon)' },
@@ -124,7 +124,7 @@ export const config = {
     {
       id: 'manager',
       who: 'manager',
-      totalSpend: 15_000,
+      totalSpend: 500,
       title: 'Your manager',
       text: "Wait, the whole AI budget? Already?! ...I mean, great initiative. I'll ask finance for more.",
     },
