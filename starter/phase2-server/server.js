@@ -39,12 +39,15 @@ export function startServer(buildMcpServer, { port = Number(process.env.PORT ?? 
           transport.onclose = () => { if (transport.sessionId) sessions.delete(transport.sessionId); };
           await buildMcpServer().connect(transport);
         }
+        // The spec says: a session id the server doesn't know (e.g. after a restart) is a 404, which
+        // tells the client to start over with `initialize`; a request with no session id at all is a 400.
+        if (!transport && sid) return rpcError(res, 404, 'Session not found. Send `initialize` to start a new session.');
         if (!transport) return rpcError(res, 400, 'No valid session. Send `initialize` first, or reconnect (/mcp in Claude Code).');
         return await transport.handleRequest(req, res, body);
       }
       // GET opens the stream the server uses for notifications; DELETE ends the session.
       const transport = sid ? sessions.get(sid) : undefined;
-      if (!transport) return rpcError(res, 400, 'No valid session.');
+      if (!transport) return sid ? rpcError(res, 404, 'Session not found.') : rpcError(res, 400, 'No valid session.');
       return await transport.handleRequest(req, res);
     } catch (err) {
       console.error(err);

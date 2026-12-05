@@ -130,6 +130,20 @@ describe('proxy and authentication', () => {
   });
 });
 
+describe('session handling in the starter server', () => {
+  it('answers 404 for an unknown session (client should re-initialize) and 400 for none', async () => {
+    const r = await rig(() => buildStarter());
+    const post = (headers, body) => fetch(`${r.base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) });
+    const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+    const stale = await post({ 'mcp-session-id': 'gone' }, ping);
+    expect(stale.status).toBe(404);
+    expect((await stale.json()).error.message).toContain('initialize');
+    expect((await post({}, ping)).status).toBe(400);
+    expect((await fetch(`${r.base}/mcp`, { headers: { 'mcp-session-id': 'gone', accept: 'text/event-stream' } })).status).toBe(404);
+    await r.close();
+  });
+});
+
 describe('the starter server', () => {
   let r, game, state, client;
   beforeEach(async () => {
