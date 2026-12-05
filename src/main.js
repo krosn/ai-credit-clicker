@@ -76,6 +76,8 @@ function queueModal(m) {
 }
 function showModal(m) {
   $('modal-title').textContent = m.title;
+  $('modal-sub').textContent = m.sub ?? '';
+  $('modal-sub').classList.toggle('hidden', !m.sub);
   $('modal-text').textContent = m.text;
   const g = $('portrait').getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -249,7 +251,7 @@ function observe(event) {
   if (!finished.length) return;
   state.productMilestones = tracker.done;
   for (const m of finished) {
-    queueModal({ who: 'manager', title: 'Product milestone reached', text: `"${m.title}" is done. Your manager says: ${m.reaction}` });
+    queueModal({ who: 'manager', title: 'Product milestone reached', sub: m.title, text: `${m.did}\n\n"${m.reaction}"` });
     say(`Product milestone: ${m.title}`);
   }
   $('open-milestones').classList.add('fresh');
