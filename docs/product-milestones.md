@@ -1,0 +1,45 @@
+# Product Milestones
+
+**Phase:** 2 onward  ·  **Status:** in progress (phase 2 list implemented as it lands; see [task 0011](design/tasks/0011-phase2-redesign-progress.md))
+
+## What it is
+
+A floating **Product Milestones** button sits in the lower-left of the office view. It opens a list of "improvements" that management suggests for your AI product. It is the game's quest list, and every item is secretly a lesson: each one maps to one MCP concept, and each is ticked off when the game sees you actually do it.
+
+Management's wording is vague and corporate on purpose ("Customers can't figure out what our tool is for"). Each item also has a plain "Concept" line and a link to the doc section explaining it, so you can play it as a puzzle or follow the hints. Completed items pop a short reaction from your manager.
+
+Each phase adds items. Items from later phases show as locked ("Coming with Series B") so you can see where the course is going.
+
+## How the game knows (no code inspection)
+
+The game never reads your server's code. Every JSON-RPC message between Claude Code and your server passes through the game's proxy ([ADR-0006](design/adr/0006-player-builds-the-phase2-server.md)), and every burn arrives through the game's API. The browser evaluates each recorded message against the milestone checks in `src/game/productMilestones.js`. Checks look at what happened on the wire, for example "a `tools/list` response contained a tool whose name mentions `burn`, with a description of at least 60 characters and a described parameter". Where a check is a quality heuristic, the milestone text states the bar.
+
+Progress is saved in the game's save file (`productMilestones`).
+
+## Phase 2 list
+
+| # | Management says | Concept | Seen when |
+| --- | --- | --- | --- |
+| 1 | "Is the server even alive? Connect something." | Handshake: `initialize` and capabilities | An `initialize` request got a successful response |
+| 2 | "Customers can't tell what our tool is for." | Tool names, descriptions and input schemas drive the model's choices | A `tools/list` response has a tool with `burn` in its name, a description of 60+ characters, and every parameter described |
+| 3 | "We need to see real usage." | `tools/call` | A burn arrived at the game API during a `tools/call` |
+| 4 | "Let the AI decide how much to spend." | Input schema parameters | A single burn of 500+ credits that came from a `tools/call` with arguments |
+| 5 | "Finance wants a live budget feed." | Resources | `resources/read` succeeded |
+| 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
+| 7 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
+| 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
+| 9 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
+
+Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
+
+### Guesses to revisit
+
+- Whether milestones should give a reward (budget, burn multiplier) or only the manager's reaction. Currently: reaction only.
+- Whether Series B should require some of items 1 to 4. Currently: nothing gates progress, so a player can skip the lessons.
+- The numeric bars (60 characters, 500 credits) are guesses.
+- Claude Code must advertise the `elicitation` capability for item 9. Task 0011 tracks verifying this against the installed Claude Code version.
+
+## Related
+
+- ADRs: [0006](design/adr/0006-player-builds-the-phase2-server.md)
+- Docs: [MCP server (phase 2)](mcp-server.md), [Protocol console](protocol-console.md)

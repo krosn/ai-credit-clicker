@@ -1,6 +1,6 @@
 # ADR-0005: Unauthenticated local MCP server with a browser bridge in phase 2
 
-- **Status:** Accepted
+- **Status:** Partly superseded by [ADR-0006](0006-player-builds-the-phase2-server.md) (the built-in server is replaced by a player-built one; the unauthenticated local bridge and browser-authoritative state stand)
 - **Date:** 2026-12-05
 - **Phase:** 2, 4
 

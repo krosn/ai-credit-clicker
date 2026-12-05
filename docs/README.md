@@ -13,7 +13,8 @@ How the game is set up and how its features work. Update these pages as we plan 
 ## Feature docs
 
 - [Game design](game-design.md): look, story, score and budget, workers, hiring and the office grid. Phase 1 is implemented; tuning lives in `src/config.js`.
-- [MCP server](mcp-server.md): phase 2. The `burn_credits` tool, how the server shares state with the game, and how to add it to Claude Code.
+- [MCP server](mcp-server.md): phase 2. You build the server; the game proxies and watches it. Starter, game API, setup.
+- [Product Milestones](product-milestones.md): the quest list of management "improvements" that teaches one MCP concept each.
 - [Protocol console](protocol-console.md): in-game view of auth and MCP traffic, with decoded tokens.
 
 ## Conventions

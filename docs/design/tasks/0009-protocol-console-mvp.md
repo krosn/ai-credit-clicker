@@ -1,6 +1,6 @@
 # Task 0009: Protocol console MVP
 
-- **Status:** Todo
+- **Status:** In progress (moved into the phase 2 redesign, see task 0011)
 - **Phase:** 2 onward
 
 ## Why
