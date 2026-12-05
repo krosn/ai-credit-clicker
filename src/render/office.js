@@ -1,6 +1,7 @@
 // Draws the office grid on a canvas, with a camera you can zoom and pan.
 
 import { TILE, cubicleSprite, variantFor } from './sprites.js';
+import { drawRack } from './rack.js';
 import { seatFor, isReplaced } from '../game/state.js';
 
 const GAP = 4; // aisle between cubicles, in art pixels
@@ -17,6 +18,8 @@ export class OfficeView {
     this.gridSize = 1;
     this.userMoved = false;
     this.pops = [];
+    this.rackOnline = null; // null = locked (hidden), else whether the MCP server is up
+    this.rackHeat = 0; // 0..1, bumped by each MCP burn
     this.dpr = 1;
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -109,6 +112,7 @@ export class OfficeView {
 
   /** A burn that came in over MCP: a pop above the first desk. */
   mcpBurned(amount, now) {
+    this.rackHeat = 1;
     this.addPop(TILE / 2, -2, `-${amount}`, '#73eff7', 1.8, now);
   }
 
@@ -192,6 +196,12 @@ export class OfficeView {
       g.fillText(p.text, s.x, s.y);
     }
     g.globalAlpha = 1;
+
+    // MCP server rack, floating in the upper right corner of the view
+    if (this.rackOnline !== null) {
+      this.rackHeat = Math.max(0, this.rackHeat - dt * 0.3);
+      drawRack(g, this.w - 12, 12, now, this.rackHeat, this.rackOnline);
+    }
   }
 }
 

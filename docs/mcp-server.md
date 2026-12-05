@@ -44,6 +44,10 @@ Claude Code ──MCP (Streamable HTTP, POST /mcp)──▶ server ──SSE "co
 
 Only Claude Code works for this phase: claude.ai and other hosted Claude apps call MCP servers from Anthropic's cloud, which can't reach your `localhost` ([ADR-0004](design/adr/0004-claude-code-for-claude-phase.md)).
 
+## In the game
+
+Once the server is funded, an 8-bit server rack floats in the upper right corner of the office view. Its LEDs are green while the server is online, and each burn that arrives from Claude sets it on fire for a few seconds (and pops the credits above the first desk). The rack is drawn by `src/render/rack.js`.
+
 ## Tuning
 
 `mcp` in [`src/config.js`](../src/config.js): `port`, `gameUrl` (shown in error messages), `burnPerCall`, and `unlockPhase`. If you change `port`, add the server to Claude Code again with the new URL.
