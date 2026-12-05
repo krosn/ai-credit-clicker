@@ -24,15 +24,9 @@ describe('cost curve', () => {
 });
 
 describe('office grid', () => {
-  it('grows Fibonacci-style when full', () => {
-    expect(gridSizeFor(cfg, 1)).toBe(1);
-    expect(gridSizeFor(cfg, 2)).toBe(2);
-    expect(gridSizeFor(cfg, 4)).toBe(2);
-    expect(gridSizeFor(cfg, 5)).toBe(3);
-    expect(gridSizeFor(cfg, 10)).toBe(5);
-    expect(gridSizeFor(cfg, 26)).toBe(8);
-    expect(gridSizeFor(cfg, 65)).toBe(13);
-    expect(gridSizeFor(cfg, 170)).toBe(21);
+  it('grows one step per side whenever the square is full', () => {
+    const sizes = [0, 1, 2, 3, 4, 5, 9, 10, 16, 17, 25, 26, 64, 65].map((w) => gridSizeFor(cfg, w));
+    expect(sizes).toEqual([1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 8, 9]);
   });
 
   it('gives every worker a unique seat that fits the grid', () => {
@@ -53,7 +47,7 @@ describe('burning', () => {
   it('starts with no workers and the management budget', () => {
     const s = createState(cfg);
     expect(s.workers).toBe(0);
-    expect(s.budget).toBe(1000);
+    expect(s.budget).toBe(cfg.phases[0].budget);
     expect(burnRate(cfg, s)).toBe(0);
     tick(cfg, s, 10);
     expect(s.totalSpend).toBe(0);
@@ -63,7 +57,7 @@ describe('burning', () => {
     const s = createState(cfg);
     click(cfg, s);
     expect(s.totalSpend).toBe(1);
-    expect(s.budget).toBe(999);
+    expect(s.budget).toBe(cfg.phases[0].budget - 1);
     s.workers = 3;
     tick(cfg, s, 2);
     expect(s.totalSpend).toBe(7);
@@ -72,9 +66,10 @@ describe('burning', () => {
   it('lets the budget go negative', () => {
     const s = createState(cfg);
     s.workers = 1;
-    tick(cfg, s, 1500);
+    const budget = cfg.phases[0].budget;
+    tick(cfg, s, budget + 500);
     expect(s.budget).toBe(-500);
-    expect(s.totalSpend).toBe(1500);
+    expect(s.totalSpend).toBe(budget + 500);
   });
 });
 
@@ -89,7 +84,7 @@ describe('hiring', () => {
     expect(hire(cfg, s).ok).toBe(true);
     expect(s.workers).toBe(1);
     expect(s.usage).toBe(2);
-    expect(s.budget).toBe(1000 - 12);
+    expect(s.budget).toBe(cfg.phases[0].budget - 12);
     expect(burnRate(cfg, s)).toBe(1);
   });
 
@@ -97,7 +92,7 @@ describe('hiring', () => {
     const bcfg = { ...cfg, hireMode: 'budget' };
     const s = createState(bcfg);
     expect(hire(bcfg, s).ok).toBe(true);
-    expect(s.budget).toBe(990);
+    expect(s.budget).toBe(cfg.phases[0].budget - 10);
     expect(s.totalSpend).toBe(10);
   });
 });
@@ -107,28 +102,30 @@ describe('phases and milestones', () => {
     const s = createState(cfg);
     expect(startNextPhase(cfg, s)).toBe(false);
     s.workers = 1;
-    tick(cfg, s, 1200);
+    const first = cfg.phases[0].budget;
+    tick(cfg, s, first + 200);
     expect(canStartNextPhase(cfg, s)).toBe(true);
     expect(startNextPhase(cfg, s)).toBe(true);
     expect(s.phase).toBe(1);
-    expect(s.budget).toBe(25000);
-    expect(s.totalSpend).toBe(1200);
+    expect(s.budget).toBe(cfg.phases[1].budget);
+    expect(s.totalSpend).toBe(first + 200);
   });
 
   it('names rounds past the configured list', () => {
     expect(phaseInfo(cfg, 1).name).toBe('Series A');
     expect(phaseInfo(cfg, 5).name).toBe('Series E');
-    expect(phaseInfo(cfg, 5).budget).toBe(250_000_000);
+    expect(phaseInfo(cfg, 5).budget).toBe(cfg.phases[4].budget * cfg.laterPhaseBudgetMultiplier);
   });
 
   it('fires each shock milestone once', () => {
     const s = createState(cfg);
     s.workers = 1;
-    expect(tick(cfg, s, 999)).toEqual([]);
+    const [manager, ceo, investors] = cfg.milestones;
+    expect(tick(cfg, s, manager.totalSpend - 1)).toEqual([]);
     const reached = click(cfg, s);
     expect(reached.map((m) => m.id)).toEqual(['manager']);
     expect(click(cfg, s)).toEqual([]);
-    expect(tick(cfg, s, 300000).map((m) => m.id)).toEqual(['ceo', 'investors']);
+    expect(tick(cfg, s, investors.totalSpend).map((m) => m.id)).toEqual([ceo.id, investors.id]);
   });
 });
 
@@ -185,7 +182,7 @@ describe('worker upgrades', () => {
     for (let i = 0; i < 5; i++) expect(buyUpgrade(cfg, s, 'training')).toBe(true);
     expect(buyUpgrade(cfg, s, 'training')).toBe(false);
     expect(s.upgrades.training).toBe(5);
-    expect(s.usage).toBe(1e12 - 50 - 200 - 800 - 3000 - 10000);
+    expect(s.usage).toBe(1e12 - cfg.upgrades.training.costs.reduce((a, c) => a + c, 0));
     expect(upgradeInfo(cfg, s, 'training').cost).toBeNull();
     expect(buyUpgrade(cfg, s, 'autoApprove')).toBe(true);
     expect(buyUpgrade(cfg, s, 'autoApprove')).toBe(false);
@@ -214,6 +211,15 @@ describe('worker upgrades', () => {
 });
 
 describe('game API burns', () => {
+  it('scale with worker upgrades like clicks do', () => {
+    const s = createState(cfg);
+    s.phase = cfg.mcp.unlockPhase;
+    s.upgrades.training = 1; // base 2
+    s.upgrades.frontier = 3; // x8
+    expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: true, burned: 1600 });
+    expect(s.totalSpend).toBe(1600);
+  });
+
   it('refuse while locked and burn once Series A is reached', () => {
     const s = createState(cfg);
     expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: false, error: 'locked' });
