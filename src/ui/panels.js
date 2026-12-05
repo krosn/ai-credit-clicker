@@ -1,7 +1,7 @@
 // The Product Milestones list and the protocol console. Both are plain DOM
 // overlays that redraw from data: easy to read, nothing clever.
 
-import { PRODUCT_MILESTONES } from '../game/productMilestones.js';
+import { PRODUCT_MILESTONES, ROUNDS } from '../game/productMilestones.js';
 import { annotate, label } from '../game/annotate.js';
 
 const el = (tag, cls, text) => {
@@ -11,30 +11,51 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-const PHASE_NAMES = { 2: 'Series A', 3: 'Series B', 4: 'Series C', 5: 'Series D' };
-
-/** Redraws the milestone list. `done` is a list of ids; `unlocked` says whether phase 2 items are open. */
+/**
+ * Redraws the milestone list, grouped by funding round. Within a round the milestones
+ * open one at a time: only the first unfinished one shows its instructions, the rest
+ * are greyed out. `done` is a list of ids; `unlocked` says whether Series A has closed.
+ */
 export function renderMilestones(list, done, unlocked) {
   list.replaceChildren();
-  for (const m of PRODUCT_MILESTONES) {
-    const isDone = done.includes(m.id);
-    const locked = m.phase > 2 || (!unlocked && !isDone);
-    const li = el('li', `ms-item${isDone ? ' done' : ''}${locked ? ' locked' : ''}`);
-    li.appendChild(el('span', 'ms-box', isDone ? 'x' : ''));
-    const body = el('div');
-    body.appendChild(el('div', 'ms-title', locked ? `${m.title}` : m.title));
-    body.appendChild(el('div', 'ms-ask', `Management: "${m.ask}"`));
-    if (m.phase > 2) body.appendChild(el('div', 'ms-concept', `Coming with ${PHASE_NAMES[m.phase] ?? `phase ${m.phase}`}.`));
-    else if (!unlocked && !isDone) body.appendChild(el('div', 'ms-concept', `Opens when ${PHASE_NAMES[2]} closes.`));
-    else {
-      const c = el('div', 'ms-concept');
-      const b = el('b', null, 'Concept: ');
-      c.append(b, m.concept);
-      body.appendChild(c);
-      body.appendChild(el('div', 'ms-seen', `Done when: ${m.seen}`));
+  for (const [phase, round] of Object.entries(ROUNDS)) {
+    const items = PRODUCT_MILESTONES.filter((m) => m.phase === Number(phase));
+    const active = Number(phase) === 2; // later rounds aren't built yet
+    const finished = items.filter((m) => done.includes(m.id)).length;
+    const head = el('li', 'ms-round');
+    head.appendChild(el('span', 'ms-round-name', `${round.name}: ${round.theme}`));
+    head.appendChild(el('span', 'ms-round-count', active && unlocked ? `${finished} of ${items.length}` : active ? 'Opens when the round closes' : 'Coming soon'));
+    list.appendChild(head);
+    const current = active && unlocked ? items.find((m) => !done.includes(m.id)) : undefined;
+    for (const m of items) {
+      const isDone = done.includes(m.id);
+      const isCurrent = m === current;
+      const li = el('li', `ms-item${isDone ? ' done' : ''}${isCurrent ? ' current' : ''}${!isDone && !isCurrent ? ' locked' : ''}`);
+      li.appendChild(el('span', 'ms-box', isDone ? 'x' : ''));
+      const body = el('div');
+      body.appendChild(el('div', 'ms-title', m.title));
+      if (isCurrent) {
+        body.appendChild(el('div', 'ms-ask', `Management: "${m.ask}"`));
+        const c = el('div', 'ms-concept');
+        c.append(el('b', null, 'Concept: '), m.concept);
+        body.appendChild(c);
+        if (m.how?.length) {
+          body.appendChild(el('div', 'ms-how-title', 'How to do it'));
+          const ul = el('ul', 'ms-how');
+          for (const line of m.how) ul.appendChild(el('li', null, line));
+          body.appendChild(ul);
+        }
+        body.appendChild(el('div', 'ms-seen', `Done when: ${m.seen}`));
+      } else if (isDone) {
+        body.appendChild(el('div', 'ms-concept', m.concept));
+      } else if (active && unlocked) {
+        body.appendChild(el('div', 'ms-concept', 'Locked: finish the milestone above first.'));
+      } else {
+        body.appendChild(el('div', 'ms-concept', active ? `Opens when ${round.name} closes.` : `Coming with ${round.name}.`));
+      }
+      li.appendChild(body);
+      list.appendChild(li);
     }
-    li.appendChild(body);
-    list.appendChild(li);
   }
 }
 
