@@ -2,6 +2,8 @@
 
 An idle/clicker browser game where your goal is to burn AI credits and rack up the biggest bill you can.
 
+![Mid-game: a 4x4 office of workers burning credits, your click-to-burn desk in the corner, and the MCP server rack](docs/images/game-screenshot.png)
+
 It's also a hands-on course in the Model Context Protocol (MCP). Each phase unlocks a new way to automate the burning, and each one teaches a new concept:
 
 1. **Manual burn**: click to spend credits, buy upgrades.
