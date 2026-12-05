@@ -1,0 +1,17 @@
+{
+  "name": "spike-cimd-claude-code",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "certs": "sh make-certs.sh",
+    "as": "node src/as.js",
+    "mcp": "node src/mcp.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "jose": "^6.2.19",
+    "oidc-provider": "9.16.0",
+    "zod": "^4.6.7"
+  }
+}
