@@ -122,3 +122,7 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 
 - Tasks: [0006 visual theme](design/tasks/0006-refine-visual-theme.md), [0007 humor and feel](design/tasks/0007-humor-and-feel.md)
 - [Protocol console](protocol-console.md)
+
+## Sound
+
+`src/audio.js` synthesizes everything with the Web Audio API, so there are no audio files and nothing copyrighted: an original 8-bar chiptune loop (square-wave arpeggio over a triangle bass) and a short blip on each click of the monitor. Browsers block audio until a gesture, so it starts on the first click or key press. Settings has a Sound checkbox and a Volume slider; both persist in localStorage (`ai-credit-clicker-audio`).

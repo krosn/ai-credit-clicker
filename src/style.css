@@ -188,6 +188,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .msg pre { font-size: 12px; line-height: 1.6; }
 
 .toggle { display: flex; gap: 8px; align-items: center; font-size: 9px; color: var(--text); cursor: pointer; }
+.toggle input[type=range] { width: 120px; }
 .toggle input { width: 16px; height: 16px; accent-color: var(--gold); }
 .msg .http-label { padding: 4px 8px 0; font-size: 9px; color: var(--gold); }
 .msg pre.http { color: #a8d8a8; }
