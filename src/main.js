@@ -1,5 +1,9 @@
 import '@fontsource/press-start-2p';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/800.css';
 import './style.css';
+import './stages.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
@@ -401,11 +405,14 @@ function renderHud(dt) {
   const phase = phaseInfo(config, s.phase);
   const shownTotal = smoothTotal(s.totalSpend, dt);
   const shownBudget = smoothBudget(s.budget, dt);
-  $('total').textContent = fmt(shownTotal);
+  $('total').textContent = `$${fmt(shownTotal)}`;
   $('click-value').textContent = `Each click burns ${compact(clickValue(config, s))} credit${clickValue(config, s) === 1 ? '' : 's'}.`;
   $('rate').textContent = compact(burnRate(config, s));
   $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
   $('phase-name').textContent = phase.name;
+  const stage = Math.min(s.phase, 3); // how fancy the office and panels look
+  if (document.body.dataset.stage !== String(stage)) document.body.dataset.stage = stage;
+  view.tier = stage;
 
   const meter = $('meter');
   const left = Math.max(0, s.budget) / phase.budget;
@@ -470,6 +477,6 @@ function renderHud(dt) {
 window.addEventListener('beforeunload', () => localStorage.setItem(SAVE_KEY, serialize(state)));
 
 // Handy for poking at the game from the browser console.
-window.game = { config, bridge, get state() { return state; } };
+window.game = { config, bridge, view, get state() { return state; } };
 
 requestAnimationFrame(frame);

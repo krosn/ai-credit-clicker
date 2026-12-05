@@ -1,12 +1,14 @@
 // Draws the office grid on a canvas, with a camera you can zoom and pan.
 
 import { TILE, cubicleSprite, variantFor } from './sprites.js';
+import { drawScenery, outsideColor, clampTier } from './tiers.js';
 import { drawRack, RACK_HEIGHT_PX, RACK_WIDTH_PX } from './rack.js';
 import { seatFor, isReplaced } from '../game/state.js';
 
 const GAP = 4; // aisle between cubicles, in art pixels
 const PITCH = TILE + GAP;
 const MAX_ZOOM = 12;
+const WALL = 44; // art pixels of back wall above the grid
 const DRAG_THRESHOLD = 5; // screen px before a press counts as a drag
 
 export class OfficeView {
@@ -16,6 +18,7 @@ export class OfficeView {
     this.cam = { x: TILE / 2, y: TILE / 2, zoom: 4 };
     this.target = null; // camera animation target
     this.gridSize = 1;
+    this.tier = 0; // funding stage look: 0 pre-funding .. 3 Series C
     this.userMoved = false;
     this.pops = [];
     this.rackOnline = null; // null = locked (hidden), else whether the MCP server is up
@@ -42,14 +45,14 @@ export class OfficeView {
 
   fitZoom() {
     const margin = 1.15;
-    const z = Math.min(this.w, this.h) / (this.worldSize() * margin);
+    const z = Math.min(this.w / this.worldSize(), this.h / (this.worldSize() + WALL)) / margin;
     return Math.min(MAX_ZOOM, z);
   }
 
   /** Frame the whole office. Animated unless `instant`. */
   fit(instant = false) {
     const half = this.worldSize() / 2;
-    const t = { x: half, y: half, zoom: this.fitZoom() };
+    const t = { x: half, y: half - WALL / 2, zoom: this.fitZoom() };
     if (instant) { this.cam = t; this.target = null; } else this.target = t;
   }
 
@@ -155,7 +158,8 @@ export class OfficeView {
     const g = this.g;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = '#262b44';
+    const tier = clampTier(this.tier);
+    g.fillStyle = outsideColor(tier);
     g.fillRect(0, 0, this.w, this.h);
 
     g.save();
@@ -167,6 +171,7 @@ export class OfficeView {
     const size = this.worldSize();
     g.fillStyle = '#181425';
     g.fillRect(-GAP, -GAP, size + 2 * GAP, size + 2 * GAP);
+    drawScenery(g, tier, -GAP, size + GAP, -GAP, size + GAP);
 
     for (let i = 0; i < workers; i++) {
       const { row, col } = seatFor(i);
@@ -177,7 +182,7 @@ export class OfficeView {
       const t = (now + phaseOffset(i)) % 1; // time since this worker's last burn tick
       if (t < 0.3) pose = t < 0.15 ? 1 : 2;
       burning = t < 0.2;
-      g.drawImage(cubicleSprite(variantFor(i), pose, burning, isReplaced(i, replacedShare)), x, y);
+      g.drawImage(cubicleSprite(variantFor(i), pose, burning, isReplaced(i, replacedShare), tier, i), x, y);
     }
 
     // empty seats in the current grid
