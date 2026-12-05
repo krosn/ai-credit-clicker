@@ -34,6 +34,7 @@ export function createAudio(storage = globalThis.localStorage) {
   let master = null; // music bus
   let sfxBus = null;
   let musicTimer = 0;
+  let musicAllowed = false; // the game opens the music with a funding round
   let nextTime = 0;
   let step = 0;
 
@@ -65,10 +66,19 @@ export function createAudio(storage = globalThis.localStorage) {
   }
 
   function startMusic() {
-    if (musicTimer || !ctx) return;
+    if (musicTimer || !ctx || !musicAllowed) return;
     nextTime = ctx.currentTime + 0.05;
     schedule();
     musicTimer = setInterval(schedule, 100);
+  }
+
+  /** Whether the game has unlocked the music. Safe to call every frame. */
+  function setMusicAllowed(on) {
+    on = !!on;
+    if (on === musicAllowed) return;
+    musicAllowed = on;
+    if (on) startMusic();
+    else if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
   }
 
   /** Call from a user gesture. Safe to call repeatedly. */
@@ -197,6 +207,7 @@ export function createAudio(storage = globalThis.localStorage) {
     unlock,
     click,
     preview,
+    setMusicAllowed,
     purchase,
     styleNames,
     get style() { return prefs.style; },

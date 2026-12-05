@@ -408,6 +408,7 @@ const smoothBudget = smoother();
 function renderHud(dt) {
   const s = state;
   const phase = phaseInfo(config, s.phase);
+  audio.setMusicAllowed(featureUnlocked(config, s, 'music'));
   const shownTotal = smoothTotal(s.totalSpend, dt);
   const shownBudget = smoothBudget(s.budget, dt);
   $('total').textContent = `$${fmt(shownTotal)}`;

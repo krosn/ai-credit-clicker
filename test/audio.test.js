@@ -30,6 +30,10 @@ describe('audio prefs', () => {
     a.setStyle('bubble');
     expect(createAudio(s).style).toBe('hum');
   });
+  it('music control is a safe no-op before unlock', () => {
+    const a = createAudio(mem());
+    expect(() => { a.setMusicAllowed(true); a.setMusicAllowed(false); }).not.toThrow();
+  });
   it('click before unlock is a safe no-op', () => {
     expect(() => createAudio(mem()).click()).not.toThrow();
   });
