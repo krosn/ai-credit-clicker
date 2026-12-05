@@ -59,7 +59,7 @@ All of it, including prices, lives under `upgrades` in [`src/config.js`](../src/
 
 - ASDLC lists L1 to L5 but only four multipliers. We read L1 as the starting level at ×1, and L2 to L5 as ×10, ×100, ×1,000, ×10,000. So there are 4 purchases.
 - "Starting at L3, 10%, 20%, 33%" is read as L3 = 10%, L4 = 20%, L5 = 33% of cubicles.
-- **Prices were not given.** They're placeholders (`costs` in config), paid in **usage**, the same pool hires spend, so upgrades compete with hiring. Placeholder prices run from 50 usage (first AI Training) up to 20 million (ASDLC L5).
+- **Prices were not given.** They're placeholders (`costs` in config), paid in **usage**, the same pool hires spend, so upgrades compete with hiring. Placeholder prices run from 50 usage (first AI Training) up to 1 billion (ASDLC L5). Raised after Kevin's first play session: Frontier 1K to 250M, Auto-approve 5M, ASDLC 25K, 1M, 30M, 1B.
 - Upgrades multiply workers only. Clicks and MCP burns are unaffected.
 - Big numbers show in short form (1.23M) in the rate, pops and prices.
 
