@@ -24,22 +24,23 @@
       <main>
         <section class="office">
           <canvas id="office" aria-label="The office. Drag to pan, scroll to zoom."></canvas>
+          <div class="desk">
+            <div class="desk-title">Your desk</div>
+            <button id="burn" class="monitor" aria-label="Click to burn a credit">
+              <span class="bezel"><span class="screen" id="burn-screen">
+                <span class="prompt" id="burn-prompt">&gt; ask AI_</span>
+                <span class="cta">CLICK TO BURN</span>
+                <span class="flames" aria-hidden="true"></span>
+                <span class="pop-layer" id="burn-pops"></span>
+              </span></span>
+              <span class="neck"></span><span class="base"></span>
+            </button>
+            <p class="small">Each click burns 1 credit.</p>
+          </div>
           <div class="hint">Drag to pan · scroll to zoom</div>
         </section>
 
         <aside class="panel">
-          <h2>Your desk</h2>
-          <button id="burn" class="monitor" aria-label="Click to burn a credit">
-            <span class="bezel"><span class="screen" id="burn-screen">
-              <span class="prompt" id="burn-prompt">&gt; ask AI_</span>
-              <span class="cta">CLICK TO BURN</span>
-              <span class="flames" aria-hidden="true"></span>
-              <span class="pop-layer" id="burn-pops"></span>
-            </span></span>
-            <span class="neck"></span><span class="base"></span>
-          </button>
-          <p class="small">Each click burns 1 credit.</p>
-
           <h2>Headcount</h2>
           <div class="row"><span>Workers</span><span id="workers">1</span></div>
           <div class="row"><span>Office</span><span id="grid">1×1</span></div>

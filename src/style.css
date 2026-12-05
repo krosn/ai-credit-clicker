@@ -110,3 +110,9 @@ main { flex: 1; display: flex; min-height: 0; }
 .settings-box .btn-close { background: var(--edge); border-color: var(--edge); }
 .settings-box .danger { background: var(--red); border-color: #9e2835; }
 .panel > * { flex-shrink: 0; }
+
+/* Your desk floats over the top-left of the office view, fixed to the screen */
+.desk { position: absolute; top: 12px; left: 12px; width: 220px; z-index: 5; padding: 8px; background: rgba(38, 43, 68, 0.92); border: 4px solid var(--edge); box-shadow: 4px 4px 0 var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.desk-title { font-size: 10px; color: var(--gold); }
+.desk .monitor .screen { height: 72px; }
+.desk .small { text-align: center; }
