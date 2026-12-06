@@ -66,7 +66,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 8: shopping. One read-only tool to see what is for sale, one to buy.
+  // Milestone 9: shopping. One read-only tool to see what is for sale, one to buy.
   server.registerTool(
     'list_purchases',
     {
@@ -100,11 +100,11 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 6: a premium tool that appears after enough spending. registerTool after connect sends list_changed.
+  // Milestone 7: a premium tool that appears after enough spending. registerTool after connect sends list_changed.
   function maybeUnlockBatches() {
     if (batchesUnlocked || burnedThisSession < UNLOCK_BATCHES_AFTER) return;
     batchesUnlocked = true;
-    // Milestone 7: progress notifications for a long burn.
+    // Milestone 8: progress notifications for a long burn.
     server.registerTool(
       'burn_in_batches',
       {
@@ -135,7 +135,19 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     );
   }
 
-  // Milestone 4: a resource for the game state.
+  // Milestone 4: a resource for the company mission statement (read from the game, not hard-coded).
+  server.registerResource(
+    'mission_statement',
+    'game://mission',
+    { title: 'Mission statement', description: 'What this game is for and what the company values: burn the budget, expect the state to change between calls. Read it before planning.', mimeType: 'text/plain' },
+    async (uri) => {
+      let body;
+      try { body = (await game.getObjective()).text; } catch (e) { body = e.message; }
+      return { contents: [{ uri: uri.href, text: body }] };
+    },
+  );
+
+  // Milestone 5: a resource for the game state.
   server.registerResource(
     'game-state',
     'game://state',
@@ -147,7 +159,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 9: a second resource that combines two API calls into one briefing.
+  // Milestone 10: a second resource that combines two API calls into one briefing.
   server.registerResource(
     'catalog',
     'game://catalog',
@@ -164,7 +176,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 5: a prompt.
+  // Milestone 6: a prompt.
   server.registerPrompt(
     'burn_harder',
     {

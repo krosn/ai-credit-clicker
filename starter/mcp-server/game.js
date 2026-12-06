@@ -5,6 +5,7 @@
 //   POST /api/burn   { amount, reason? } -> { burned, ...state }
 //   GET  /api/purchases -> { usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }
 //   GET  /api/milestones -> { unlocked, milestones: [{ id, title, ask, done, current }] }  (Product Milestones; `current` is the one the game shows now)
+//   GET  /api/objective -> { objective: [bullet, ...], text }  (the mission statement as a short bulleted list)
 //   POST /api/purchase  { id } -> { bought, usage, ...state }   (id: hire, training, frontier, autoApprove, asdlc)
 //
 // `state` includes burnRate (credits per second, all workers) and workerRate (per worker), and `usage`:
@@ -39,3 +40,5 @@ export const purchase = (id) =>
   call('/api/purchase', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
 
 export const getMilestones = () => call('/api/milestones');
+
+export const getObjective = () => call('/api/objective');

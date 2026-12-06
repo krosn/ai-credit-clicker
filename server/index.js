@@ -49,6 +49,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
       if (path === '/mcp' || (cfg.mcp.auth && path.startsWith('/.well-known/'))) return await proxy.handle(req, res);
       if (path === '/api/state' && req.method === 'GET') return await apiState(res);
       if (path === '/api/burn' && req.method === 'POST') return await apiBurn(req, res);
+      if (path === '/api/objective' && req.method === 'GET') return await apiObjective(res);
       if (path === '/api/milestones' && req.method === 'GET') return await apiMilestones(res);
       if (path === '/api/purchases' && req.method === 'GET') return await apiPurchases(res);
       if (path === '/api/purchase' && req.method === 'POST') return await apiPurchase(req, res);
@@ -103,6 +104,14 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the AI Program Budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
     if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+  }
+
+  // The mission statement. Static text, but the game tab is told it was fetched so the
+  // "internalize company values" milestone can tell this read from the other resources.
+  async function apiObjective(res) {
+    if (bridge.connected) await bridge.command('objective').catch(() => {});
+    const bullets = cfg.mcp.objective;
+    json(res, 200, { objective: bullets, text: bullets.map((b) => `- ${b}`).join('\n') });
   }
 
   async function apiMilestones(res) {

@@ -35,6 +35,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 | `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
 | `GET /api/purchases` | `{ usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }`: a hire and the four upgrades, with prices |
 | `GET /api/milestones` | `{ unlocked, milestones: [{ id, title, ask, done, current }] }`: the Product Milestones and which are done; `current` is the one the game is showing. No spoilers: the "how to do it" text stays in the game |
+| `GET /api/objective` | `{ objective: [..], text }`: the mission statement as a short bulleted list (what the game is for: burning the budget is the goal, state changes between calls). Fetching it during a `resources/read` completes the mission milestone |
 | `POST /api/purchase` `{ "id": "training" }` | `{ bought, usage, ...state }`, or `409` (cannot afford, or maxed), `400` unknown id, `403` still locked, `503` no game tab. Ids: `hire`, `training`, `frontier`, `autoApprove`, `asdlc` |
 
 ## Setup

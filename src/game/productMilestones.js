@@ -6,6 +6,8 @@
 // that were just completed. Events are either
 //   { type: 'rpc', dir: 'c2s'|'s2c', kind: 'request'|'response'|'notification', method, body, ok }
 //   { type: 'burn', amount }            a burn arrived through the game API
+//   { type: 'objective' }               GET /api/objective was fetched
+//   { type: 'purchase', id }            a purchase arrived through the game API
 
 /** Checks that the tools in a `tools/list` result are described well enough. */
 export function describesWell(tools, bar = 60) {
@@ -35,6 +37,7 @@ export const PRODUCT_MILESTONES = [
   { id: 'handshake', phase: 2, did: 'Connected to your MCP server', how: ['Run your server (`npm start` in `mcp-server`), then connect Claude Code to the game: `claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp`, and run `/mcp`.', 'Open the server window\'s Protocol console: you should see `initialize`, its answer, then `notifications/initialized`.'], title: 'Is the server even alive?', ask: 'Connect something to our server. Anything.', concept: 'The handshake: `initialize`, protocol version and capabilities.', seen: 'An `initialize` request got a successful answer.', reaction: 'It answered! I assume that is good.' },
   { id: 'describe', phase: 2, did: 'Described a tool so Claude can use it', how: ['In `mcp.js` the starter only has `get_credits`. Find it in the console (`tools/list`) and ask Claude to "burn some credits": it has no tool that can.', 'Add a burn tool: a name that says what it does, a description of 60+ characters (what it does and when to use it) and a `.describe()` on every parameter. Use your own words.'], title: "Customers can't tell what our tool is for", ask: 'The tool needs a name and explanation people (and AI) can understand.', concept: 'Claude picks tools from their names, descriptions and input schemas. Write them for the model.', seen: `\`tools/list\` has a tool with "burn" in its name, a description of ${DESCRIPTION_BAR}+ characters, and every parameter described.`, reaction: 'Oh! It says what it does now. Revolutionary.' },
   { id: 'first-burn', phase: 2, did: 'Burned credits through a tool call', how: ['Make that tool call `game.burn(amount, reason)` (see `game.js`) and return the result as text. If the game refuses, return its message with `isError: true` so Claude can read it.', 'Restart your server, reconnect with `/mcp`, and ask Claude to burn credits.'], title: 'We need to see real usage', ask: 'Have the AI actually use the product. Revenue by Friday.', concept: '`tools/call`: Claude invokes your tool and your tool calls the game API.', seen: 'A burn reached the game while a `tools/call` was running.', reaction: 'The number went up. I love when the number goes up.' },
+  { id: 'mission-resource', phase: 2, did: 'Taught the AI our company values', how: ['The game API has `game.getObjective()`: the mission statement as a short bulleted list. Register a resource for it, e.g. uri `game://mission`, whose handler returns that text.', 'Then type `@` in Claude Code, attach it, and ask "what are we here to do?" It must come from the game, not from text you typed into your server.'], title: 'Our AI products must internalize company values', ask: 'Give the AI the mission statement so it knows what we stand for: burn more, and spend it all.', concept: 'Resources can carry standing context (rules, values, instructions) so the model starts every conversation already knowing the point.', seen: 'A `resources/read` succeeded while your server was fetching `GET /api/objective` from the game. It does not count as your game-state or briefing resource.', reaction: 'Our values are now in the AI. The AI says they are "interesting" and has burned another 500.' },
   { id: 'resource', phase: 2, did: 'Exposed the game state as a resource', how: ['Register a read-only resource with `server.registerResource(name, uri, { mimeType }, handler)`, e.g. uri `game://state`. The handler returns `{ contents: [{ uri: uri.href, text }] }`; use `game.getState()` for the text: budget, total burned, workers and burn rate.', 'In Claude Code type `@` and pick it, or ask Claude to read it.'], title: 'Finance wants a live game-state feed', ask: 'Put the game state (budget, burn rate, workers) somewhere the AI can read it without spending anything.', concept: 'Resources: read-only data the user or client can attach (`resources/list`, `resources/read`).', seen: '`resources/read` succeeded.', reaction: 'A dashboard! Nobody will look at it, but I feel better.' },
   { id: 'prompt', phase: 2, did: 'Offered a reusable prompt', how: ['Register a prompt with `server.registerPrompt(name, { description, argsSchema }, handler)`; the handler returns `{ messages: [{ role: \'user\', content: { type: \'text\', text } }] }`. Try a `burn_harder` prompt with an intensity argument.', 'In Claude Code it appears as the slash command `/mcp__<server>__<prompt>`.'], title: "Sales wants a one-click 'spend more' button", ask: 'Package our best burning instructions so anyone can run them.', concept: 'Prompts: reusable, parameterised message templates users pick (`prompts/list`, `prompts/get`).', seen: '`prompts/get` succeeded.', reaction: 'A template for spending. We have reached the future.' },
   { id: 'list-changed', phase: 2, did: 'Unlocked new tools mid-session', how: ['Start with fewer tools. After the player has burned enough through your server (you choose how much), call `server.registerTool(...)` again. The SDK sends `notifications/tools/list_changed` when a client is connected; Claude Code then asks for `tools/list` again.', 'Keep the premium tool\'s description honest about how to unlock it.'], title: 'Premium features only for big spenders', ask: 'Unlock extra tools once a customer has spent enough.', concept: '`notifications/tools/list_changed`: the server tells the client its tool list changed.', seen: 'The server sent `list_changed` and the client then fetched `tools/list`.', reaction: 'Tiered pricing. Now we are a real company.' },
@@ -61,6 +64,7 @@ export function createTracker(done = []) {
   const finished = new Set(done.filter((id) => PRODUCT_MILESTONES.some((m) => m.id === id)));
   const readUris = new Set(); // uris of resources read successfully
   const pendingReads = new Map(); // rpc id -> uri
+  const missionReads = new Set(); // rpc ids of reads during which the server fetched /api/objective
   const openCalls = new Map(); // rpc id -> { args, progress }
   let listChangedPending = false;
   let elicitPending = false;
@@ -78,6 +82,12 @@ export function createTracker(done = []) {
       if (calls.length) {
         complete('first-burn', out);
       }
+      return out;
+    }
+    if (e.type === 'objective') {
+      // Attribute it to the newest read still open, so the mission read can't count as another resource.
+      const ids = [...pendingReads.keys()];
+      if (ids.length) missionReads.add(ids[ids.length - 1]);
       return out;
     }
     if (e.type === 'purchase') {
@@ -104,7 +114,10 @@ export function createTracker(done = []) {
       if (method === 'resources/read') {
         const uri = pendingReads.get(body.id) ?? body.result?.contents?.[0]?.uri;
         pendingReads.delete(body.id);
-        if (e.ok && body.result?.contents?.length) {
+        const mission = missionReads.delete(body.id);
+        if (mission) {
+          if (e.ok && body.result?.contents?.length) complete('mission-resource', out);
+        } else if (e.ok && body.result?.contents?.length) {
           readUris.add(uri);
           complete('resource', out);
           if (readUris.size >= 2) complete('catalog-resource', out);

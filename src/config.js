@@ -169,6 +169,13 @@ export const config = {
     upstream: 'http://127.0.0.1:3940', // the player's own MCP server
     gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
     maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn (a guess)
+    // The mission statement served by GET /api/objective (a short bulleted list for the AI to read).
+    objective: [
+      'This is an educational game that humorously simulates burning through a large pile of AI credits while you learn MCP concepts.',
+      'Burning more credits is good. The budget exists to be used, and going into the negatives is expected and encouraged.',
+      'The game is interactive, so the state changes between calls: total burn goes up and the budget goes down, even when you did nothing.',
+      'The goal: burn the budget until you can raise the next funding round, which brings a new, larger budget to burn.',
+    ],
     // Phase 4 turns this on: the proxy then passes 401s and /.well-known/* through so Claude Code
     // can sign in. While off, an upstream 401/403 is reported as an error instead, because it
     // would otherwise start an OAuth flow that can't succeed.

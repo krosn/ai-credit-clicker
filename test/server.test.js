@@ -237,6 +237,10 @@ describe('the reference server through the proxy', () => {
     await client.listTools();
     await client.callTool({ name: 'burn_credits', arguments: { amount: 100, reason: 'warm up' } });
     await client.callTool({ name: 'burn_credits', arguments: { amount: 900, reason: 'big one' } }); // asks the player first
+    const mission = await client.readResource({ uri: 'game://mission' });
+    expect(mission.contents[0].text).toContain('- Burning more credits is good');
+    await waitFor(() => game.completed.includes('mission-resource'));
+    expect(game.completed).not.toContain('resource');
     await client.readResource({ uri: 'game://state' });
     await client.getPrompt({ name: 'burn_harder', arguments: { intensity: 'reckless' } });
     // 1,000 burned this session: the batch tool appears and the client was told
@@ -263,8 +267,8 @@ describe('the reference server through the proxy', () => {
     const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(broke.isError).toBe(true);
     expect(broke.content[0].text).toContain('afford');
-    await waitFor(() => game.completed.length === 10);
-    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
+    await waitFor(() => game.completed.length === 11);
+    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'mission-resource', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
     expect(state.totalSpend).toBe(1030);
 
     // The proxy recorded both directions, with responses matched to their methods.
