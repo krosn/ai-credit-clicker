@@ -1,6 +1,6 @@
 # Product Milestones
 
-**Phase:** 2 onward  ·  **Status:** phase 2 list implemented; real Claude Code verification pending ([task 0011](design/tasks/0011-phase2-redesign-progress.md))
+**Phase:** 2 onward  ·  **Status:** phase 2 list implemented; real Claude Code verification pending ([task 0011](design/tasks/0011-mcp-server-redesign-progress.md))
 
 ## What it is
 
@@ -12,7 +12,7 @@ The list is **grouped by funding round** (Series A: your MCP server, Series B: y
 
 ## How the game knows (no code inspection)
 
-The game never reads your server's code. Every JSON-RPC message between Claude Code and your server passes through the game's proxy ([ADR-0006](design/adr/0006-player-builds-the-phase2-server.md)), and every burn arrives through the game's API. The browser evaluates each recorded message against the milestone checks in `src/game/productMilestones.js`. Checks look at what happened on the wire, for example "a `tools/list` response contained a tool whose name mentions `burn`, with a description of at least 60 characters and a described parameter". Where a check is a quality heuristic, the milestone text states the bar.
+The game never reads your server's code. Every JSON-RPC message between Claude Code and your server passes through the game's proxy ([ADR-0006](design/adr/0006-player-builds-the-mcp-server.md)), and every burn arrives through the game's API. The browser evaluates each recorded message against the milestone checks in `src/game/productMilestones.js`. Checks look at what happened on the wire, for example "a `tools/list` response contained a tool whose name mentions `burn`, with a description of at least 60 characters and a described parameter". Where a check is a quality heuristic, the milestone text states the bar.
 
 Progress is saved in the game's save file (`productMilestones`).
 
@@ -42,5 +42,5 @@ Locked teasers (not checks yet): Series B "Stop typing prompts: call the server 
 
 ## Related
 
-- ADRs: [0006](design/adr/0006-player-builds-the-phase2-server.md)
+- ADRs: [0006](design/adr/0006-player-builds-the-mcp-server.md)
 - Docs: [MCP server (phase 2)](mcp-server.md), [Protocol console](protocol-console.md)

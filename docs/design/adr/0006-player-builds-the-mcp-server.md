@@ -3,7 +3,7 @@
 - **Status:** Accepted (details marked "guess" in the docs may change after play-testing)
 - **Date:** 2026-12-05
 - **Phase:** 2
-- **Supersedes:** the "built-in server" part of [ADR-0005](0005-phase2-unauthenticated-local-mcp-bridge.md)
+- **Supersedes:** the "built-in server" part of [ADR-0005](0005-unauthenticated-local-mcp-bridge.md)
 
 ## Context
 
