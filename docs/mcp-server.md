@@ -49,7 +49,7 @@ Start things in this order (it isn't strict, but it avoids confusing errors):
    ```
 
    Run `/mcp` to check it shows as connected.
-4. In the game, burn the Management budget and pitch for Series A. The sidebar shows your server's status and the milestone count.
+4. In the game, burn the AI Program Budget and pitch for Series A. The sidebar shows your server's status and the milestone count.
 5. Open **Product Milestones**, ask Claude to use the tools, watch the console, and edit your server. Restart it after each change, then run `/mcp` in Claude Code to reconnect.
 
 If you start the game before your server, nothing breaks: Claude Code gets a plain "could not reach your MCP server" error until your server is up, then connects (checked with Claude Code 2.1.337). The sidebar shows "Your server: Offline" in the meantime.

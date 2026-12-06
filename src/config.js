@@ -90,7 +90,7 @@ export const config = {
   // Budgets, one per phase. Burn through a budget (it can go negative) and
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
-    { name: 'Management budget', budget: 500, unlocks: 'Manual clicking and workers' },
+    { name: 'AI Program Budget', budget: 500, unlocks: 'Manual clicking, workers and the first 2 levels of AI Training' },
     { name: 'Series A', budget: 2_000_000, unlocks: 'Product Milestones, the MCP server and AI Training' },
     { name: 'Series B', budget: 500_000_000, unlocks: 'Frontier models and your own MCP client (coming soon)' },
     { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'ASDLC and Auto-approve, then authorized tools (coming soon)' },
@@ -108,12 +108,17 @@ export const config = {
     milestones: 1,
     music: 1, // background music; sound effects always play
     mcp: 1,
-    training: 1,
+    training: 1, // the first `earlyUnlockLevels.training` levels are open before this
     frontier: 2,
     mcpClient: 2, // not built yet
     autoApprove: 3,
     asdlc: 3,
   },
+
+  // Upgrade levels that open before the upgrade's own round. Only the first N
+  // levels of AI Training are open in pre-funding (the 500 budget felt slow with
+  // clicks and hires alone); the rest wait for `unlocks.training`. ADR-0007.
+  earlyUnlockLevels: { training: 2 },
 
   // Rounds after the last listed phase: Series E, F, ... with budget times this.
   laterPhaseBudgetMultiplier: 1000,

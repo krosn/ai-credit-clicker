@@ -44,7 +44,7 @@ describe('office grid', () => {
 });
 
 describe('burning', () => {
-  it('starts with no workers and the management budget', () => {
+  it('starts with no workers and the AI Program Budget', () => {
     const s = createState(cfg);
     expect(s.workers).toBe(0);
     expect(s.budget).toBe(cfg.phases[0].budget);
@@ -260,8 +260,20 @@ describe('funding round unlocks', () => {
   it('refuses purchases of locked upgrades', () => {
     const s = createState(cfg);
     s.usage = 1e12;
+    expect(buyUpgrade(cfg, s, 'frontier')).toBe(false);
+    expect(purchase(cfg, s, 'frontier').error).toBe('locked');
+    expect(purchaseList(cfg, s).items.map((i) => i.id)).toEqual(['hire', 'training']);
+  });
+
+  it('opens only the first two AI Training levels before Series A', () => {
+    const s = createState(cfg);
+    s.usage = 1e12;
+    expect(buyUpgrade(cfg, s, 'training')).toBe(true);
+    expect(buyUpgrade(cfg, s, 'training')).toBe(true);
     expect(buyUpgrade(cfg, s, 'training')).toBe(false);
     expect(purchase(cfg, s, 'training').error).toBe('locked');
-    expect(purchaseList(cfg, s).items.map((i) => i.id)).toEqual(['hire']);
+    s.phase = 1;
+    expect(buyUpgrade(cfg, s, 'training')).toBe(true);
+    expect(s.upgrades.training).toBe(3);
   });
 });

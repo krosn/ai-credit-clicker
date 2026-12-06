@@ -12,7 +12,7 @@ The core look, story and loop of the game. The MCP and auth phases (see the root
 
 You're not burning credits out of malice: you're told to.
 
-1. **Management budget.** Management hands you an AI budget and wants it used. Spend it all to move on.
+1. **AI Program Budget.** Management hands you an AI budget and wants it used. Spend it all to move on.
 2. **Funding rounds.** Investors start throwing money at the company through startup funding rounds (Series A, B, C, and so on), expecting you to use all of it. Each round sets a bigger budget; once you've burned through it, the next round is available.
 3. **AI founders.** Eventually AI founders congratulate you on trailblazing and invest in your company.
 
@@ -88,7 +88,7 @@ Other choices made for the first version (also easy to change):
 
 Kevin found the game ran away once the first few multipliers were bought, so on 2026-12-05 budgets and upgrade prices were raised. The budgets are now 500 (management, cut from 15,000 on 2026-12-05 once upgrades were locked before Series A), 2 million (Series A), 500 million (Series B), 10 trillion (Series C), 10 quadrillion (Series D), then 1,000 times more each round. Upgrade prices went up by roughly cost × (cost / 50)^0.25 (so the first ones barely changed and the late ones are several times dearer).
 
-To pick the numbers, a simple script played the game like a fairly keen player: 4 clicks a second, always buying the hire or upgrade with the best extra burn per usage spent. Without ever using MCP it took about 5 minutes to burn the management budget, about 25 minutes for Series A, about 17 for Series B and about 10 for Series C. Real players will be slower or faster, so treat these as a starting point.
+To pick the numbers, a simple script played the game like a fairly keen player: 4 clicks a second, always buying the hire or upgrade with the best extra burn per usage spent. Without ever using MCP it took about 5 minutes to burn the old 15,000 management budget, about 25 minutes for Series A, about 17 for Series B and about 10 for Series C. Real players will be slower or faster, so treat these as a starting point.
 
 **MCP burns scale with upgrades, like clicks.** A call to the game's burn API burns `amount × (per-worker rate ÷ base rate)`, so training, frontier, auto-approve and ASDLC all boost it. The cap (`mcp.maxBurnPerCall`) applies to the requested amount before the multiplier. Series A's budget is large enough that clicking and workers alone take a long time, while a few hundred MCP calls at the cap finish it. Without that scaling, a flat 1,000 per call would be negligible next to multiplied worker rates.
 
@@ -98,13 +98,13 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 
 | Game phase | Budget comes from | Unlocks |
 | --- | --- | --- |
-| 1 | Management's AI budget | Manual clicking and workers |
+| 1 | The AI Program Budget (management)| Manual clicking, workers, first 2 AI Training levels |
 | 2 | Series A | Product Milestones, the MCP server, AI Training |
 | 3 | Series B | Frontier models, custom MCP client |
 | 4 | Series C | ASDLC, Auto-approve, then authorized tools |
 | 5 (bonus) | Series D, and the AI founders invest | External servers with XAA |
 
-Panels stay hidden until their round closes; see [ADR-0007](design/adr/0007-unlocks-by-funding-round.md) and `unlocks` in `src/config.js`.
+Panels stay hidden until their round closes (except the first 2 AI Training levels, open from the start via `earlyUnlockLevels`); see [ADR-0007](design/adr/0007-unlocks-by-funding-round.md) and `unlocks` in `src/config.js`.
 
 ## Resolved decisions (2026-12-05)
 
