@@ -263,8 +263,8 @@ describe('the reference server through the proxy', () => {
     const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(broke.isError).toBe(true);
     expect(broke.content[0].text).toContain('afford');
-    await waitFor(() => game.completed.length === 11);
-    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
+    await waitFor(() => game.completed.length === 10);
+    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
     expect(state.totalSpend).toBe(1030);
 
     // The proxy recorded both directions, with responses matched to their methods.

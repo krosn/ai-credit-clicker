@@ -26,7 +26,6 @@ export const ROUNDS = {
 };
 
 export const DESCRIPTION_BAR = 60;
-export const BIG_BURN = 500;
 
 /**
  * phase: which phase adds the item. `hint` is the plain-language concept; `doc`
@@ -36,7 +35,6 @@ export const PRODUCT_MILESTONES = [
   { id: 'handshake', phase: 2, did: 'Connected to your MCP server', how: ['Run your server (`npm start` in `mcp-server`), then connect Claude Code to the game: `claude mcp add --transport http ai-credit-clicker http://localhost:3939/mcp`, and run `/mcp`.', 'Open the server window\'s Protocol console: you should see `initialize`, its answer, then `notifications/initialized`.'], title: 'Is the server even alive?', ask: 'Connect something to our server. Anything.', concept: 'The handshake: `initialize`, protocol version and capabilities.', seen: 'An `initialize` request got a successful answer.', reaction: 'It answered! I assume that is good.' },
   { id: 'describe', phase: 2, did: 'Described a tool so Claude can use it', how: ['In `mcp.js` the starter only has `get_credits`. Find it in the console (`tools/list`) and ask Claude to "burn some credits": it has no tool that can.', 'Add a burn tool: a name that says what it does, a description of 60+ characters (what it does and when to use it) and a `.describe()` on every parameter. Use your own words.'], title: "Customers can't tell what our tool is for", ask: 'The tool needs a name and explanation people (and AI) can understand.', concept: 'Claude picks tools from their names, descriptions and input schemas. Write them for the model.', seen: `\`tools/list\` has a tool with "burn" in its name, a description of ${DESCRIPTION_BAR}+ characters, and every parameter described.`, reaction: 'Oh! It says what it does now. Revolutionary.' },
   { id: 'first-burn', phase: 2, did: 'Burned credits through a tool call', how: ['Make that tool call `game.burn(amount, reason)` (see `game.js`) and return the result as text. If the game refuses, return its message with `isError: true` so Claude can read it.', 'Restart your server, reconnect with `/mcp`, and ask Claude to burn credits.'], title: 'We need to see real usage', ask: 'Have the AI actually use the product. Revenue by Friday.', concept: '`tools/call`: Claude invokes your tool and your tool calls the game API.', seen: 'A burn reached the game while a `tools/call` was running.', reaction: 'The number went up. I love when the number goes up.' },
-  { id: 'big-burn', phase: 2, did: 'Let Claude choose how much to burn', how: ['Let Claude pick the amount: a whole number from 1 to 1000, as `z.number().int().min(1).max(1000).describe(...)` so the schema states the limits.', 'Ask Claude to burn 600 credits and watch the `tools/call` arguments.'], title: 'Let the AI decide how much to spend', ask: 'One credit at a time is embarrassing. Let it choose the amount.', concept: 'Input schemas: parameters (with types, limits and descriptions) let Claude pass arguments.', seen: `A single burn of ${BIG_BURN}+ credits from a \`tools/call\` with arguments.`, reaction: 'It picked its own number? Delegating to a model. Bold.' },
   { id: 'resource', phase: 2, did: 'Exposed the game state as a resource', how: ['Register a read-only resource with `server.registerResource(name, uri, { mimeType }, handler)`, e.g. uri `game://state`. The handler returns `{ contents: [{ uri: uri.href, text }] }`; use `game.getState()` for the text: budget, total burned, workers and burn rate.', 'In Claude Code type `@` and pick it, or ask Claude to read it.'], title: 'Finance wants a live game-state feed', ask: 'Put the game state (budget, burn rate, workers) somewhere the AI can read it without spending anything.', concept: 'Resources: read-only data the user or client can attach (`resources/list`, `resources/read`).', seen: '`resources/read` succeeded.', reaction: 'A dashboard! Nobody will look at it, but I feel better.' },
   { id: 'prompt', phase: 2, did: 'Offered a reusable prompt', how: ['Register a prompt with `server.registerPrompt(name, { description, argsSchema }, handler)`; the handler returns `{ messages: [{ role: \'user\', content: { type: \'text\', text } }] }`. Try a `burn_harder` prompt with an intensity argument.', 'In Claude Code it appears as the slash command `/mcp__<server>__<prompt>`.'], title: "Sales wants a one-click 'spend more' button", ask: 'Package our best burning instructions so anyone can run them.', concept: 'Prompts: reusable, parameterised message templates users pick (`prompts/list`, `prompts/get`).', seen: '`prompts/get` succeeded.', reaction: 'A template for spending. We have reached the future.' },
   { id: 'list-changed', phase: 2, did: 'Unlocked new tools mid-session', how: ['Start with fewer tools. After the player has burned enough through your server (you choose how much), call `server.registerTool(...)` again. The SDK sends `notifications/tools/list_changed` when a client is connected; Claude Code then asks for `tools/list` again.', 'Keep the premium tool\'s description honest about how to unlock it.'], title: 'Premium features only for big spenders', ask: 'Unlock extra tools once a customer has spent enough.', concept: '`notifications/tools/list_changed`: the server tells the client its tool list changed.', seen: 'The server sent `list_changed` and the client then fetched `tools/list`.', reaction: 'Tiered pricing. Now we are a real company.' },
@@ -59,7 +57,8 @@ export const ACTIVE_MILESTONES = PRODUCT_MILESTONES.filter((m) => m.phase === 2)
  * `list_changed` is waiting for a refresh). `done` is the list of finished ids.
  */
 export function createTracker(done = []) {
-  const finished = new Set(done);
+  // Ignore ids of milestones that no longer exist (e.g. the removed 'big-burn' in older saves).
+  const finished = new Set(done.filter((id) => PRODUCT_MILESTONES.some((m) => m.id === id)));
   const readUris = new Set(); // uris of resources read successfully
   const pendingReads = new Map(); // rpc id -> uri
   const openCalls = new Map(); // rpc id -> { args, progress }
@@ -78,7 +77,6 @@ export function createTracker(done = []) {
       const calls = [...openCalls.values()];
       if (calls.length) {
         complete('first-burn', out);
-        if (e.amount >= BIG_BURN && calls.some((c) => c.args && Object.keys(c.args).length > 0)) complete('big-burn', out);
       }
       return out;
     }

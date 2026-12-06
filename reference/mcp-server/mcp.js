@@ -33,7 +33,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestones 2, 3, 4 and 11: a clear name, a real description, described and bounded parameters, and a human check for big spends.
+  // Milestones 2, 3 and 10: a clear name, a real description, described and bounded parameters, and a human check for big spends.
   server.registerTool(
     'burn_credits',
     {
@@ -66,7 +66,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 9: shopping. One read-only tool to see what is for sale, one to buy.
+  // Milestone 8: shopping. One read-only tool to see what is for sale, one to buy.
   server.registerTool(
     'list_purchases',
     {
@@ -100,11 +100,11 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 7: a premium tool that appears after enough spending. registerTool after connect sends list_changed.
+  // Milestone 6: a premium tool that appears after enough spending. registerTool after connect sends list_changed.
   function maybeUnlockBatches() {
     if (batchesUnlocked || burnedThisSession < UNLOCK_BATCHES_AFTER) return;
     batchesUnlocked = true;
-    // Milestone 8: progress notifications for a long burn.
+    // Milestone 7: progress notifications for a long burn.
     server.registerTool(
       'burn_in_batches',
       {
@@ -135,7 +135,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     );
   }
 
-  // Milestone 5: a resource for the game state.
+  // Milestone 4: a resource for the game state.
   server.registerResource(
     'game-state',
     'game://state',
@@ -147,7 +147,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 10: a second resource that combines two API calls into one briefing.
+  // Milestone 9: a second resource that combines two API calls into one briefing.
   server.registerResource(
     'catalog',
     'game://catalog',
@@ -164,7 +164,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 6: a prompt.
+  // Milestone 5: a prompt.
   server.registerPrompt(
     'burn_harder',
     {
