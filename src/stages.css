@@ -55,6 +55,10 @@ body[data-stage="2"] .floaty-title, body[data-stage="2"] .desk-title { color: #1
 body[data-stage="2"] .icon-btn { background: #fff; border: 2px solid #3b82f6; border-radius: 10px; color: #1d4ed8; }
 body[data-stage="2"] .modal-box { background: #fff; border: 2px solid #3b82f6; border-radius: 14px; box-shadow: 0 10px 40px rgba(15, 23, 42, 0.35); }
 body[data-stage="2"] .modal { background: rgba(15, 23, 42, 0.55); }
+/* pop-up text on the white Series A card: dark enough for WCAG AA (>= 4.5:1) */
+body[data-stage="2"] .modal-box { color: #1e293b; }
+body[data-stage="2"] .modal-box h3 { color: #b45309; }
+body[data-stage="2"] .modal-box h4 { color: #1d4ed8; }
 body[data-stage="2"] .ticker { border-top-color: #cbd5e1; }
 
 /* ---- 3: Series C, vibe-coded neon ---- */
@@ -149,6 +153,7 @@ body[data-stage="3"] .floaty-title, body[data-stage="3"] .desk-title { color: #f
 body[data-stage="3"] .icon-btn { background: rgba(21, 10, 53, 0.8); border: 1px solid rgba(196, 181, 253, 0.5); border-radius: 12px; color: #c4b5fd; }
 body[data-stage="3"] .modal-box { background: linear-gradient(165deg, #1a0b3d, #0b1d4d); border: 1px solid rgba(196, 181, 253, 0.6); border-radius: 16px; box-shadow: 0 0 40px rgba(124, 58, 237, 0.6); }
 body[data-stage="3"] .modal-box h3 { color: #f5f3ff; font-weight: 800; }
+body[data-stage="3"] .modal-box h4 { color: #7dd3fc; }
 body[data-stage="3"] .ticker { border-top: 1px solid rgba(196, 181, 253, 0.3); }
 
 /* The click-to-burn monitor's call to action must stay readable on its blue screen */
