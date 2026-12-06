@@ -1,18 +1,19 @@
 // Test stand-ins: a fake browser (the game tab) and a way to start MCP servers on free ports.
 import { config } from '../src/config.js';
-import { mcpBurn, mcpUnlocked, phaseInfo, purchaseList, purchase, burnRate, workerRate } from '../src/game/state.js';
+import { mcpBurn, maxBurnPerCall, mcpUnlocked, phaseInfo, purchaseList, purchase, burnRate, workerRate } from '../src/game/state.js';
 import { createTracker, ACTIVE_MILESTONES } from '../src/game/productMilestones.js';
 
 /** Plays the part of the browser: holds game state, answers bridge commands, feeds the tracker like main.js does. */
-export async function fakeGame(base, state, { onBurn } = {}) {
+export async function fakeGame(base, state, { onBurn, done } = {}) {
   const ctrl = new AbortController();
   const res = await fetch(`${base}/bridge/events`, { signal: ctrl.signal });
-  const tracker = createTracker();
+  const tracker = createTracker(done);
+  if (done) state.productMilestones = tracker.done;
   const traffic = [];
   const completed = [];
-  const snap = () => ({ phase: state.phase, phaseName: phaseInfo(config, state.phase).name, budget: state.budget, totalSpend: state.totalSpend, workers: state.workers, burnRate: burnRate(config, state), workerRate: workerRate(config, state), usage: state.usage });
+  const snap = () => ({ phase: state.phase, phaseName: phaseInfo(config, state.phase).name, budget: state.budget, totalSpend: state.totalSpend, workers: state.workers, burnRate: burnRate(config, state), workerRate: workerRate(config, state), usage: state.usage, maxBurnPerCall: maxBurnPerCall(config, state) });
   const post = (path, body) => fetch(`${base}/bridge/${path}`, { method: 'POST', body: JSON.stringify(body) });
-  const feed = (e) => { for (const m of tracker.observe(e)) completed.push(m.id); };
+  const feed = (e) => { for (const m of tracker.observe(e)) completed.push(m.id); state.productMilestones = tracker.done; };
   await post('state', snap());
   (async () => {
     const dec = new TextDecoder();
@@ -28,7 +29,7 @@ export async function fakeGame(base, state, { onBurn } = {}) {
           if (ev === 'traffic') { traffic.push(data); feed({ type: 'rpc', ...data, ok: data.ok }); }
           if (ev !== 'command') continue;
           if (data.type === 'status') { await post('result', { id: data.id, ok: true, state: snap() }); continue; }
-          if (data.type === 'milestones') { const open = ACTIVE_MILESTONES.find((m) => !tracker.isDone(m.id))?.id; await post('result', { id: data.id, ok: true, milestones: ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: m.id === open })), state: snap() }); continue; }
+          if (data.type === 'milestones') { await post('result', { id: data.id, ok: true, milestones: ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: tracker.isUnlocked(m.id) })), state: snap() }); continue; }
           if (data.type === 'objective') { feed({ type: 'objective' }); await post('result', { id: data.id, ok: true, state: snap() }); continue; }
           if (data.type === 'purchases') { await post('result', { id: data.id, ok: true, purchases: purchaseList(config, state), state: snap() }); continue; }
           if (data.type === 'purchase') {
@@ -39,7 +40,7 @@ export async function fakeGame(base, state, { onBurn } = {}) {
           }
           const r = mcpBurn(config, state, data.amount);
           if (r.ok) { onBurn?.(data); feed({ type: 'burn', amount: r.burned }); }
-          await post('result', r.ok ? { id: data.id, ok: true, burned: r.burned, state: snap() } : { id: data.id, ok: false, error: r.error });
+          await post('result', r.ok ? { id: data.id, ok: true, burned: r.burned, state: snap() } : { id: data.id, ok: false, error: r.error, max: r.max });
         }
       }
     } catch (e) { if (e.name !== "AbortError") console.error("fakeGame:", e); }

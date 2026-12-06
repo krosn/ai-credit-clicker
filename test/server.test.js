@@ -7,6 +7,7 @@ import { createState } from '../src/game/state.js';
 import { config } from '../src/config.js';
 import { fakeGame, listen, closeServer, waitFor } from './helpers.js';
 
+const noWait = { ...config, mcp: { ...config.mcp, burnWait: { ...config.mcp.burnWait, scale: 0 } } }; // no artificial delay in tests
 let startServer, buildReference, buildStarter;
 beforeAll(async () => {
   ({ startServer } = await import('../starter/mcp-server/server.js'));
@@ -16,7 +17,7 @@ beforeAll(async () => {
 
 /** The game server plus (optionally) a player's MCP server, on free ports. */
 async function rig(build) {
-  const { server: gameHttp, proxy } = createServer({ upstream: 'http://127.0.0.1:1', probeMs: 0 });
+  const { server: gameHttp, proxy } = createServer({ cfg: noWait, upstream: 'http://127.0.0.1:1', probeMs: 0 });
   const port = await listen(gameHttp);
   const base = `http://localhost:${port}`;
   process.env.GAME_URL = base;
@@ -237,13 +238,18 @@ describe('the reference server through the proxy', () => {
     await client.listTools();
     await client.callTool({ name: 'burn_credits', arguments: { amount: 100, reason: 'warm up' } });
     expect((await client.listTools()).tools.map((t) => t.name)).not.toContain('batch_burn');
-    await client.callTool({ name: 'burn_credits', arguments: { amount: 900, reason: 'big one' } }); // asks the player first
+    await client.callTool({ name: 'burn_credits', arguments: { amount: 900, reason: 'big one' } }); // under the 1,000 limit: no approval needed
     const mission = await client.readResource({ uri: 'game://mission' });
     expect(mission.contents[0].text).toContain('- Burning more credits is good');
     await waitFor(() => game.completed.includes('mission-resource'));
     expect(game.completed).not.toContain('resource');
     await client.readResource({ uri: 'game://state' });
     await client.getPrompt({ name: 'burn', arguments: { amount: '500' } });
+    // A long job reports progress (milestone 7), before batch_burn exists.
+    const steps = [];
+    await client.callTool({ name: 'burn_in_steps', arguments: { amount: 500 } }, undefined, { onprogress: (p) => steps.push(p.progress) });
+    expect(steps).toEqual([1, 2, 3, 4, 5]);
+    await waitFor(() => game.completed.includes('progress'));
     // Still under 10,000 burned: no batch tool yet.
     expect((await client.listTools()).tools.map((t) => t.name)).not.toContain('batch_burn');
     for (let i = 0; i < 9; i++) await client.callTool({ name: 'burn_credits', arguments: { amount: 1000 } });
@@ -251,11 +257,16 @@ describe('the reference server through the proxy', () => {
     await waitFor(() => game.completed.includes('list-changed'));
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toContain('batch_burn');
+    // finishing list-changed raised the limit to 10,000; the approval milestone is next
+    const max = async () => (await (await fetch(`${r.base}/api/state`)).json()).maxBurnPerCall;
+    expect(await max()).toBe(10_000);
     const progress = [];
     const before = state.totalSpend;
     const batch = await client.callTool({ name: 'batch_burn', arguments: { amount: 2500 } }, undefined, { onprogress: (p) => progress.push(p.progress) });
     expect(batch.content[0].text).toContain('2,500');
-    expect(progress).toEqual([1000, 2000, 2500]); // bucketed into the game's max burn per call
+    expect(progress).toEqual([2500]); // one piece: the game's max burn per call is now 10,000
+    expect(game.completed).toContain('elicitation'); // over 1,000, so the player was asked
+    expect(await max()).toBe(100_000);
     expect(state.totalSpend - before).toBe(2500);
     // shopping: the model reads the burn rate and prices, then buys an upgrade
     const credits = await client.callTool({ name: 'get_credits', arguments: {} });
@@ -274,9 +285,10 @@ describe('the reference server through the proxy', () => {
     const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(broke.isError).toBe(true);
     expect(broke.content[0].text).toContain('afford');
+    await client.readResource({ uri: 'game://catalog' }); // the catalog milestone unlocks once purchases are done
     await waitFor(() => game.completed.length === 11);
     expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'mission-resource', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
-    expect(state.totalSpend).toBe(10_000 + 2500);
+    expect(state.totalSpend).toBe(10_500 + 2500);
 
     // The proxy recorded both directions, with responses matched to their methods.
     const seen = game.traffic.map((t) => `${t.dir} ${t.kind} ${t.method}`);
@@ -287,10 +299,15 @@ describe('the reference server through the proxy', () => {
   });
 
   it('does not burn when the player declines the elicitation', async () => {
+    game.close(); // start again with everything before the approval milestone already done
+    game = await fakeGame(r.base, state, { done: ['handshake', 'describe', 'first-burn', 'mission-resource', 'resource', 'prompt', 'progress'] });
     await connect({ elicit: { action: 'decline' } });
-    const res = await client.callTool({ name: 'burn_credits', arguments: { amount: 900 } });
+    await client.listTools();
+    for (let i = 0; i < 10; i++) await client.callTool({ name: 'burn_credits', arguments: { amount: 1000 } });
+    await waitFor(() => game.completed.includes('list-changed'));
+    const res = await client.callTool({ name: 'batch_burn', arguments: { amount: 2000 } });
     expect(res.content[0].text).toContain('did not approve');
-    expect(state.totalSpend).toBe(0);
+    expect(state.totalSpend).toBe(10_000);
     expect(game.completed).not.toContain('elicitation');
   });
 

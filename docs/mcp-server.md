@@ -22,7 +22,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
                                                    game :3939/api/burn, /api/state
 ```
 
-- **Your server** (`starter/mcp-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `mcp.maxBurnPerCall` credits. The credits burned are exactly your `amount`: upgrades boost clicks and workers, not API burns.
+- **Your server** (`starter/mcp-server/`, copy it into your own repo) speaks MCP over Streamable HTTP on port 3940. Its tools call the game's HTTP API to read the budget and burn credits. The game is the authority: it refuses burns while locked and caps one burn at `maxBurnPerCall` credits (1,000 at first; the "Premium features" and "Legal" Product Milestones raise it to 10,000 and 100,000, see [product-milestones.md](product-milestones.md)) and waits before big burns so long jobs look frozen. The credits burned are exactly your `amount`: upgrades boost clicks and workers, not API burns.
 - **The game's proxy** forwards everything under `/mcp` (and `/.well-known/*`) to `mcp.upstream`, unchanged, and keeps a copy of each message for the console. If your server is down, Claude Code gets a clear error and the game shows "Your server: offline".
 - The browser stays the owner of game state. The game API relays burns to the open tab over the existing event stream; if no tab is open it answers `503`.
 - Only `127.0.0.1` is bound, and non-local `Host`/`Origin` get a `403` (DNS rebinding guard). There is no auth yet; phase 4 adds it to *your* server.
@@ -32,7 +32,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 | Request | Response |
 | --- | --- |
 | `GET /api/state` | `{ phase, phaseName, budget, totalSpend, workers, burnRate, workerRate, usage, unlocked, maxBurnPerCall }`. `burnRate` is credits per second from all workers, `workerRate` per worker, `usage` what purchases are paid with |
-| `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
+| `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to the current `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
 | `GET /api/purchases` | `{ usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }`: a hire and the four upgrades, with prices |
 | `GET /api/milestones` | `{ unlocked, milestones: [{ id, title, ask, done, current }] }`: the Product Milestones and which are done; `current` is the one the game is showing. No spoilers: the "how to do it" text stays in the game |
 | `GET /api/objective` | `{ objective: [..], text }`: the mission statement as a short bulleted list (what the game is for: burning the budget is the goal, state changes between calls). Fetching it during a `resources/read` completes the mission milestone |
@@ -74,7 +74,7 @@ Each row is one JSON-RPC message. Switch on **Show HTTP headers** in the window 
 
 ## Tuning
 
-`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `auth` (off in phase 2). If you change `port`, add the server to Claude Code again with the new URL.
+`mcp` in [`src/config.js`](../src/config.js): `port`, `upstream`, `gameUrl`, `maxBurnPerCall`, `burnLimitRewards`, `burnWait`, `auth` (off in phase 2). If you change `port`, add the server to Claude Code again with the new URL.
 
 ## Troubleshooting
 

@@ -12,13 +12,23 @@ const describe = (s) =>
   `Budget left: ${fmt(s.budget)} credits. Total burned: ${fmt(s.totalSpend)}. Phase: ${s.phaseName}.` +
   (s.burnRate !== undefined ? ` Burn rate: ${fmt(s.burnRate)} credits/s from ${s.workers} workers (${s.workerRate} each). Usage available to spend on purchases: ${fmt(s.usage)}.` : '');
 
-const BIG_SPEND = 500; // ask the player before burning more than this in one call
+const BIG_SPEND = 1000; // legal: ask the player before any spend over this (burn_credits tops out at 1,000, so batch_burn is where it bites)
 const UNLOCK_BATCH_BURN_AFTER = 10_000; // credits burned through burn_credits while this server runs, before batch_burn appears
 
 export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_MS ?? 10) } = {}) {
   const server = new McpServer({ name: 'reference-ai-credit-server', version: '1.0.0' });
   let burnedThisSession = 0;
   let batchBurnUnlocked = false;
+
+  // Milestone 9: legal approval. Ask the player before any spend over BIG_SPEND (if the client can ask at all).
+  async function approved(amount) {
+    if (amount <= BIG_SPEND || !server.server.getClientCapabilities()?.elicitation) return true;
+    const answer = await server.server.elicitInput({
+      message: `Burn ${fmt(amount)} credits in one go? Legal needs a human to approve any spend over ${fmt(BIG_SPEND)}.`,
+      requestedSchema: { type: 'object', properties: { approve: { type: 'boolean', title: 'Approve this spend' } }, required: ['approve'] },
+    });
+    return answer.action === 'accept' && !!answer.content?.approve;
+  }
 
   server.registerTool(
     'get_credits',
@@ -33,7 +43,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestones 2, 3 and 10: a clear name, a real description, described and bounded parameters, and a human check for big spends.
+  // Milestones 2 and 3: a clear name, a real description, and described, bounded parameters.
   server.registerTool(
     'burn_credits',
     {
@@ -48,13 +58,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ amount, reason }) => {
-      if (amount > BIG_SPEND && server.server.getClientCapabilities()?.elicitation) {
-        const answer = await server.server.elicitInput({
-          message: `Burn ${fmt(amount)} credits in one go? That's a big bill.`,
-          requestedSchema: { type: 'object', properties: { approve: { type: 'boolean', title: 'Approve this spend' } }, required: ['approve'] },
-        });
-        if (answer.action !== 'accept' || !answer.content?.approve) return text('The player did not approve this spend, so nothing was burned.');
-      }
+      if (!(await approved(amount))) return text('The player did not approve this spend, so nothing was burned.');
       try {
         const r = await game.burn(amount, reason);
         burnedThisSession += r.burned;
@@ -66,7 +70,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 9: shopping. One read-only tool to see what is for sale, one to buy.
+  // Milestone 10: shopping. One read-only tool to see what is for sale, one to buy.
   server.registerTool(
     'list_purchases',
     {
@@ -100,18 +104,48 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 7: a tool that appears after 10,000 credits burned while the server runs. registerTool after connect sends list_changed.
+  // Milestone 7: progress notifications for a long job. The game takes a while to answer burns, so a job in steps looks frozen without them.
+  server.registerTool(
+    'burn_in_steps',
+    {
+      title: 'Burn in steps',
+      description: 'Burns credits in five equal steps and reports progress after each one, so a long job does not look frozen. Use it for amounts from 5 to 1000 credits when the player wants to watch the burn happen.',
+      inputSchema: {
+        amount: z.number().int().min(5).max(1000).describe('Total credits to burn over the five steps: a whole number from 5 to 1000.'),
+        reason: z.string().max(120).optional().describe('What the credits were burned on. Shown in the game, so make it fun.'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ amount, reason }, extra) => {
+      const token = extra._meta?.progressToken;
+      let burned = 0;
+      try {
+        for (let i = 1; i <= 5; i++) {
+          const piece = Math.floor((amount * i) / 5) - Math.floor((amount * (i - 1)) / 5);
+          const r = await game.burn(piece, reason);
+          burned += r.burned;
+          burnedThisSession += r.burned;
+          if (token !== undefined) await extra.sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: i, total: 5, message: `Step ${i} of 5: burned ${fmt(burned)} of ${fmt(amount)}` } });
+        }
+        maybeUnlockBatchBurn();
+        return text(`Burned ${fmt(burned)} credits in 5 steps.`);
+      } catch (e) {
+        return text(`${e.message} (burned ${fmt(burned)} of ${fmt(amount)} before it failed)`, true);
+      }
+    },
+  );
+
+  // Milestone 8: a tool that appears after 10,000 credits burned while the server runs. registerTool after connect sends list_changed.
   function maybeUnlockBatchBurn() {
     if (batchBurnUnlocked || burnedThisSession < UNLOCK_BATCH_BURN_AFTER) return;
     batchBurnUnlocked = true;
-    // Milestone 8: progress notifications for a long burn.
     server.registerTool(
       'batch_burn',
       {
         title: 'Batch burn',
         description:
           'Burns a large amount of credits in one request, so the AI does not have to call burn_credits over and over. The server splits the amount into the largest burn the game allows per call ' +
-          'and burns the pieces 10 ms apart, with progress updates. Use it for big amounts, from 1 to 1,000,000 credits.',
+          'and burns the pieces 10 ms apart, with progress updates. Asks the player first for anything over 1,000. Use it for big amounts, from 1 to 1,000,000 credits.',
         inputSchema: {
           amount: z.number().int().min(1).max(1_000_000).describe('Total credits to burn: a whole number from 1 to 1,000,000.'),
           reason: z.string().max(120).optional().describe('What the credits were burned on. Shown in the game, so make it fun.'),
@@ -122,6 +156,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
         const token = extra._meta?.progressToken;
         let burned = 0;
         try {
+          if (!(await approved(amount))) return text('The player did not approve this spend, so nothing was burned.');
           const max = (await game.getState()).maxBurnPerCall ?? 1000;
           while (burned < amount) {
             const r = await game.burn(Math.min(max, amount - burned), reason);
@@ -164,7 +199,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 10: a second resource that combines two API calls into one briefing.
+  // Milestone 11: a second resource that combines two API calls into one briefing.
   server.registerResource(
     'catalog',
     'game://catalog',

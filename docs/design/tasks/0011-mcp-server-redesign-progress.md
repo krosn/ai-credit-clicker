@@ -21,7 +21,7 @@ The built-in phase 2 server taught only how to register a server with Claude Cod
 ## Open questions (guesses in the docs)
 
 - Reward for completing milestones? Gate Series B on some of them?
-- Thresholds: 60-character descriptions, 500-credit burns, `maxBurnPerCall` 1,000.
+- Thresholds: 60-character descriptions, 500-credit burns, `maxBurnPerCall` 1,000 (then 10,000 and 100,000 as milestone rewards).
 
 ## Notes
 

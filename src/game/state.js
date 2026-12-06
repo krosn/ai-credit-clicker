@@ -107,6 +107,33 @@ export function mcpUnlocked(cfg, s) {
   return featureUnlocked(cfg, s, 'mcp');
 }
 
+/** Largest amount one API burn may carry: the base limit, raised by finished milestones (`mcp.burnLimitRewards`). */
+export function maxBurnPerCall(cfg, s) {
+  const done = s.productMilestones ?? [];
+  return Math.max(cfg.mcp.maxBurnPerCall, ...Object.entries(cfg.mcp.burnLimitRewards ?? {}).filter(([id]) => done.includes(id)).map(([, max]) => max));
+}
+
+/**
+ * How long POST /api/burn waits before burning `amount`, in milliseconds. Log-scaled so it
+ * grows slowly: about 1 s at 1,000 credits, 2 s at 10,000, 5 s at 100,000, 10 s at a million and above.
+ */
+export function burnWaitMs(cfg, amount) {
+  const { scale, points } = cfg.mcp.burnWait;
+  if (!scale || amount <= 0) return 0;
+  const [firstAmount, firstSec] = points[0];
+  let sec;
+  if (amount <= firstAmount) sec = (firstSec * amount) / firstAmount;
+  else {
+    sec = points[points.length - 1][1];
+    for (let i = 1; i < points.length; i++) {
+      const [a0, s0] = points[i - 1];
+      const [a1, s1] = points[i];
+      if (amount <= a1) { sec = s0 + ((s1 - s0) * Math.log(amount / a0)) / Math.log(a1 / a0); break; }
+    }
+  }
+  return Math.round(sec * 1000 * scale);
+}
+
 /**
  * A burn requested through the game API (from the player's MCP server).
  * Returns { ok, error?, burned, milestones }. The game is the authority:
@@ -114,8 +141,8 @@ export function mcpUnlocked(cfg, s) {
  */
 export function mcpBurn(cfg, s, amount) {
   if (!mcpUnlocked(cfg, s)) return { ok: false, error: 'locked', burned: 0, milestones: [] };
-  if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
-    return { ok: false, error: 'bad-amount', burned: 0, milestones: [] };
+  if (!Number.isInteger(amount) || amount < 1 || amount > maxBurnPerCall(cfg, s)) {
+    return { ok: false, error: 'bad-amount', max: maxBurnPerCall(cfg, s), burned: 0, milestones: [] };
   }
   // Unlike clicks and workers, API burns ignore the upgrade multiplier: you burn exactly what you asked for.
   const burned = amount;

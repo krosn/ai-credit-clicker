@@ -10,6 +10,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { config } from '../src/config.js';
+import { burnWaitMs } from '../src/game/state.js';
 import { Bridge } from './bridge.js';
 import { createProxy } from './proxy.js';
 
@@ -77,7 +78,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
 
   const stateBody = (snap) => ({
     phase: snap.phase, phaseName: snap.phaseName, budget: snap.budget, totalSpend: snap.totalSpend,
-    workers: snap.workers, unlocked: snap.phase >= cfg.unlocks.mcp, maxBurnPerCall: cfg.mcp.maxBurnPerCall,
+    workers: snap.workers, unlocked: snap.phase >= cfg.unlocks.mcp, maxBurnPerCall: snap.maxBurnPerCall ?? cfg.mcp.maxBurnPerCall,
     burnRate: snap.burnRate, workerRate: snap.workerRate, usage: snap.usage,
   });
   const noGame = `The game isn't open. Open ${cfg.mcp.gameUrl} in a browser and keep the tab visible.`;
@@ -94,15 +95,20 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     let body;
     try { body = await readJson(req); } catch { return json(res, 400, { error: 'bad-json', message: 'Send a JSON body like {"amount": 250}.' }); }
     const amount = body?.amount;
-    if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
-      return json(res, 400, { error: 'bad-amount', message: `amount must be a whole number from 1 to ${cfg.mcp.maxBurnPerCall}.` });
+    if (!Number.isInteger(amount) || amount < 1) {
+      return json(res, 400, { error: 'bad-amount', message: 'amount must be a whole number of at least 1 (see maxBurnPerCall in GET /api/state).' });
     }
     if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    // Ask the game for the live limit (milestones raise it), then make big jobs look frozen for a while.
+    const status = await bridge.command('status');
+    const max = status.ok ? status.state.maxBurnPerCall : cfg.mcp.maxBurnPerCall;
+    if (amount > max) return json(res, 400, { error: 'bad-amount', message: `amount must be a whole number from 1 to ${max}.` });
+    await new Promise((done) => setTimeout(done, burnWaitMs(cfg, amount)));
     const reason = typeof body.reason === 'string' ? body.reason.slice(0, 120) : null;
     const r = await bridge.command('burn', { amount, reason });
     if (r.ok) return json(res, 200, { burned: r.burned, ...stateBody(r.state) });
     if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the AI Program Budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
-    if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
+    if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: `amount must be a whole number from 1 to ${r.max ?? max}.` });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
   }
 

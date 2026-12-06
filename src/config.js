@@ -168,7 +168,13 @@ export const config = {
     port: 3939, // the game's proxy and API (http://localhost:<port>/mcp, /api/*)
     upstream: 'http://127.0.0.1:3940', // the player's own MCP server
     gameUrl: 'http://localhost:5173', // where the game runs, shown in error messages
-    maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn (a guess)
+    maxBurnPerCall: 1000, // largest amount one POST /api/burn may burn at the start (a guess)
+    // Product milestones that raise it once done (the largest reward reached wins).
+    burnLimitRewards: { 'list-changed': 10_000, 'elicitation': 100_000 },
+    // POST /api/burn waits before burning, so big jobs look frozen (log-scaled, see burnWaitMs).
+    // Points are [credits, seconds]; between them it is a straight line on a log scale, below the first
+    // it shrinks in proportion, above the last it stays at the last. `scale` 0 turns the wait off (tests).
+    burnWait: { scale: 1, points: [[1_000, 1], [10_000, 2], [100_000, 5], [1_000_000, 10]] },
     // The mission statement served by GET /api/objective (a short bulleted list for the AI to read).
     objective: [
       'This is an educational game that humorously simulates burning through a large pile of AI credits while you learn MCP concepts.',

@@ -26,11 +26,23 @@ Progress is saved in the game's save file (`productMilestones`).
 | 4 | "Our AI products must internalize company values." | Resources as standing context | `resources/read` succeeded while the server fetched `GET /api/objective`; that read does not count toward the next two resource milestones |
 | 5 | "Finance wants a live game-state feed." | Resources | `resources/read` succeeded |
 | 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
-| 7 | "Our competitors added this new feature for announcing that new tools have been added..." (title: "Premium features only for big spenders") | `notifications/tools/list_changed`: the agent is told about new tools and sees them without Reconnect | The server sent `list_changed`, and the client fetched `tools/list` afterwards. Prescribed: register a `batch_burn` tool once the burn tool has burned 10,000 credits while the server runs. `batch_burn` buckets one big amount into the game's max burn per call (`maxBurnPerCall`, 1,000 to start) and burns every 10 ms |
-| 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
-| 9 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
-| 10 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
-| 11 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
+| 7 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call`. The game now takes a while to answer burns (see "Waiting on big burns"), so a long job really does look frozen |
+| 8 | "Our competitors added this new feature for announcing that new tools have been added..." (title: "Premium features only for big spenders") | `notifications/tools/list_changed`: the agent is told about new tools and sees them without Reconnect | The server sent `list_changed`, and the client fetched `tools/list` afterwards. Prescribed: register a `batch_burn` tool once the burn tool has burned 10,000 credits while the server runs. `batch_burn` buckets one big amount into the game's max burn per call (`maxBurnPerCall`, from `GET /api/state`) and burns every 10 ms. **Reward: max burn per call rises from 1,000 to 10,000** |
+| 9 | "Legal requires a person to approve any spend over 1,000 credits. Ask before you burn it." (title: "Legal wants a human to approve big spends") | Elicitation | The server sent `elicitation/create` and the client answered `accept`. **Reward: max burn per call rises from 10,000 to 100,000** |
+| 10 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
+| 11 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
+
+### Rewards
+
+A milestone with a reward says so in its description in the panel ("Reward: ..."). Today the only rewards raise the largest burn one `POST /api/burn` call may carry (`mcp.maxBurnPerCall` is the starting limit, 1,000; `mcp.burnLimitRewards` in `src/config.js` maps milestone ids to the new limit). `GET /api/state` reports the current limit as `maxBurnPerCall`, so servers should read it instead of hard-coding it.
+
+### Waiting on big burns
+
+`POST /api/burn` waits before it burns, so big jobs look frozen. The wait is roughly logarithmic in the amount (`burnWaitMs` in `src/game/state.js`, points in `mcp.burnWait`): about 1 s at 1,000 credits, 2 s at 10,000, 5 s at 100,000 and 10 s at a million or more; below 1,000 it shrinks in proportion. It is a feel, not exact.
+
+### Order and unlocking
+
+Milestones open in list order, but the list is expected to be reshuffled during development. A milestone is unlocked when it comes before, or right after, the furthest finished one. So an older milestone that is still open stays open, new ones keep unlocking as the latest finishes, and a locked milestone can't be completed (events for it are ignored; do it again once it unlocks).
 
 Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
 
@@ -40,10 +52,10 @@ The Product Milestones panel has a **?** button next to Close with three tips: s
 
 ### Guesses to revisit
 
-- Whether milestones should give a reward (budget, burn multiplier) or only the manager's reaction. Currently: reaction only.
+- Which rewards milestones should give. Currently only the max burn per call (items 8 and 9); the rest give the manager's reaction only.
 - Whether Series B should require some of items 1 to 3. Currently: nothing gates progress, so a player can skip the lessons.
-- The numeric bars (60 characters, 500 credits) are guesses.
-- Claude Code must advertise the `elicitation` capability for item 11. Task 0011 tracks verifying this against the installed Claude Code version.
+- The numeric bars (60 characters, approval over 1,000, burn limits 10k and 100k, the wait times) are guesses.
+- Claude Code must advertise the `elicitation` capability for item 9. Task 0011 tracks verifying this against the installed Claude Code version.
 
 ## Related
 

@@ -14,7 +14,7 @@ import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
 import { iconImg } from './render/icons.js';
 import { fmt, compact, smoother } from './format.js';
-import { mcpBurn, setNames, hasNames, fillNames, budgetTitle } from './game/state.js';
+import { mcpBurn, maxBurnPerCall, setNames, hasNames, fillNames, budgetTitle } from './game/state.js';
 import { createToolStats } from './game/toolStats.js';
 import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
 import { createAudio } from './audio.js';
@@ -280,6 +280,7 @@ const snapshot = () => ({
   burnRate: burnRate(config, state), // credits per second, all workers together
   workerRate: workerRate(config, state), // credits per second per worker
   usage: state.usage, // spendable on hires and upgrades
+  maxBurnPerCall: maxBurnPerCall(config, state), // raised by some Product Milestones
 });
 
 /** Feed an event to the milestone tracker and celebrate anything it completes. */
@@ -313,8 +314,7 @@ const bridge = connectBridge({
   command(cmd) {
     if (cmd.type === 'status') return { ok: true, state: snapshot() };
     if (cmd.type === 'milestones') {
-      const firstOpen = ACTIVE_MILESTONES.find((m) => !tracker.isDone(m.id))?.id;
-      const list = ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: m.id === firstOpen }));
+            const list = ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: tracker.isUnlocked(m.id), ...(m.reward ? { reward: m.reward } : {}) }));
       return { ok: true, milestones: list, state: snapshot() };
     }
     if (cmd.type === 'objective') { observe({ type: 'objective' }); return { ok: true, state: snapshot() }; }
@@ -333,7 +333,7 @@ const bridge = connectBridge({
     }
     if (cmd.type !== 'burn') return { ok: false, error: 'unknown-command' };
     const r = mcpBurn(config, state, cmd.amount);
-    if (!r.ok) return { ok: false, error: r.error };
+    if (!r.ok) return { ok: false, error: r.error, max: r.max };
     view.mcpBurned(r.burned, now());
     queueMilestones(r.milestones);
     if (cmd.reason) say(`Your server burned ${fmt(r.burned)} credits for ${state.companyName} on: ${cmd.reason}`);
