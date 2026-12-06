@@ -16,7 +16,7 @@ describe('describesWell', () => {
 
 describe('tracker', () => {
   it('has phase 2 checks for every active item and teasers for the rest', () => {
-    expect(ACTIVE_MILESTONES).toHaveLength(11);
+    expect(ACTIVE_MILESTONES).toHaveLength(10);
     expect(PRODUCT_MILESTONES.filter((m) => m.phase > 2).length).toBeGreaterThan(0);
   });
 
@@ -31,13 +31,12 @@ describe('tracker', () => {
     const t = createTracker();
     expect(t.observe({ type: 'burn', amount: 600 })).toEqual([]); // e.g. someone ran curl
     t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'x', arguments: { amount: 600 } } }));
-    expect(ids(t.observe({ type: 'burn', amount: 600 })).sort()).toEqual(['big-burn', 'first-burn']);
+    expect(ids(t.observe({ type: 'burn', amount: 600 })).sort()).toEqual(['first-burn']);
   });
 
-  it('needs arguments for the big burn', () => {
-    const t = createTracker();
-    t.observe(rpc('c2s', 'request', 'tools/call', { id: 1, params: { name: 'x' } }));
-    expect(ids(t.observe({ type: 'burn', amount: 900 }))).toEqual(['first-burn']);
+  it('ignores ids of removed milestones from older saves', () => {
+    const t = createTracker(['handshake', 'big-burn']);
+    expect(t.done).toEqual(['handshake']);
   });
 
   it('counts a purchase only while a tools/call is open', () => {
