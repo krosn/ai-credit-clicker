@@ -16,7 +16,7 @@ describe('describesWell', () => {
 
 describe('tracker', () => {
   it('has phase 2 checks for every active item and teasers for the rest', () => {
-    expect(ACTIVE_MILESTONES).toHaveLength(10);
+    expect(ACTIVE_MILESTONES).toHaveLength(11);
     expect(PRODUCT_MILESTONES.filter((m) => m.phase > 2).length).toBeGreaterThan(0);
   });
 
@@ -63,6 +63,14 @@ describe('tracker', () => {
     t.observe(rpc('s2c', 'request', 'elicitation/create', { id: 'e' }));
     expect(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'decline' } }))).toEqual([]);
     expect(ids(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'accept' } })))).toEqual(['elicitation']);
+  });
+
+  it('wants a second, different resource for the catalog milestone', () => {
+    const t = createTracker();
+    const read = (id, uri) => [t.observe(rpc('c2s', 'request', 'resources/read', { id, params: { uri } })), t.observe(rpc('s2c', 'response', 'resources/read', { id, result: { contents: [{ uri, text: 'x' }] } }))].flat();
+    expect(ids(read(1, 'game://state'))).toEqual(['resource']);
+    expect(read(2, 'game://state')).toEqual([]);
+    expect(ids(read(3, 'game://catalog'))).toEqual(['catalog-resource']);
   });
 
   it('resumes from saved progress', () => {

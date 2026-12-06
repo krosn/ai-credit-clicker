@@ -24,12 +24,13 @@ Progress is saved in the game's save file (`productMilestones`).
 | 2 | "Customers can't tell what our tool is for." | Tool names, descriptions and input schemas drive the model's choices | A `tools/list` response has a tool with `burn` in its name, a description of 60+ characters, and every parameter described |
 | 3 | "We need to see real usage." | `tools/call` | A burn arrived at the game API during a `tools/call` |
 | 4 | "Let the AI decide how much to spend." | Input schema parameters | A single burn of 500+ credits that came from a `tools/call` with arguments |
-| 5 | "Finance wants a live budget feed." | Resources | `resources/read` succeeded |
+| 5 | "Finance wants a live game-state feed." | Resources | `resources/read` succeeded |
 | 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
 | 7 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
 | 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
 | 9 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
-| 10 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
+| 10 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
+| 11 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
 
 Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
 
@@ -38,7 +39,7 @@ Locked teasers (not checks yet): Series B "Stop typing prompts: call the server 
 - Whether milestones should give a reward (budget, burn multiplier) or only the manager's reaction. Currently: reaction only.
 - Whether Series B should require some of items 1 to 4. Currently: nothing gates progress, so a player can skip the lessons.
 - The numeric bars (60 characters, 500 credits) are guesses.
-- Claude Code must advertise the `elicitation` capability for item 9. Task 0011 tracks verifying this against the installed Claude Code version.
+- Claude Code must advertise the `elicitation` capability for item 11. Task 0011 tracks verifying this against the installed Claude Code version.
 
 ## Related
 

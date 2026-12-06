@@ -33,7 +33,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestones 2, 3, 4 and 9: a clear name, a real description, described and bounded parameters, and a human check for big spends.
+  // Milestones 2, 3, 4 and 11: a clear name, a real description, described and bounded parameters, and a human check for big spends.
   server.registerTool(
     'burn_credits',
     {
@@ -66,7 +66,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 10: shopping. One read-only tool to see what is for sale, one to buy.
+  // Milestone 9: shopping. One read-only tool to see what is for sale, one to buy.
   server.registerTool(
     'list_purchases',
     {
@@ -135,14 +135,31 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     );
   }
 
-  // Milestone 5: a resource.
+  // Milestone 5: a resource for the game state.
   server.registerResource(
-    'budget',
-    'game://budget',
-    { title: 'Credit budget', description: "The player's current budget and total burned, as plain text.", mimeType: 'text/plain' },
+    'game-state',
+    'game://state',
+    { title: 'Game state', description: "The player's current budget, total burned, workers and burn rate, as plain text.", mimeType: 'text/plain' },
     async (uri) => {
       let body;
       try { body = describe(await game.getState()); } catch (e) { body = e.message; }
+      return { contents: [{ uri: uri.href, text: body }] };
+    },
+  );
+
+  // Milestone 10: a second resource that combines two API calls into one briefing.
+  server.registerResource(
+    'catalog',
+    'game://catalog',
+    { title: 'Milestones and upgrades', description: 'Product milestones (done or not) and the upgrades the player can buy now, with prices. Read it to plan the next move.', mimeType: 'text/plain' },
+    async (uri) => {
+      let body;
+      try {
+        const [m, p] = await Promise.all([game.getMilestones(), game.getPurchases()]);
+        const ms = m.milestones.map((x) => `- [${x.done ? 'x' : ' '}] ${x.title}${x.current ? ' (current)' : ''}`);
+        const ps = p.items.map((i) => `- ${i.id}: ${i.name} (${i.effect}), ${i.cost === null ? 'maxed out' : `costs ${fmt(i.cost)} usage`}${i.affordable ? ', affordable now' : ''}`);
+        body = `Product milestones:\n${ms.join('\n')}\n\nUsage available: ${fmt(p.usage)}. For sale:\n${ps.join('\n')}`;
+      } catch (e) { body = e.message; }
       return { contents: [{ uri: uri.href, text: body }] };
     },
   );

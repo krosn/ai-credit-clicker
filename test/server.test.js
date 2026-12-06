@@ -239,7 +239,7 @@ describe('the reference server through the proxy', () => {
     await client.listTools();
     await client.callTool({ name: 'burn_credits', arguments: { amount: 100, reason: 'warm up' } });
     await client.callTool({ name: 'burn_credits', arguments: { amount: 900, reason: 'big one' } }); // asks the player first
-    await client.readResource({ uri: 'game://budget' });
+    await client.readResource({ uri: 'game://state' });
     await client.getPrompt({ name: 'burn_harder', arguments: { intensity: 'reckless' } });
     // 1,000 burned this session: the batch tool appears and the client was told
     await waitFor(() => game.completed.includes('list-changed'));
@@ -253,6 +253,11 @@ describe('the reference server through the proxy', () => {
     expect(credits.content[0].text).toContain('Burn rate: 3 credits/s'); // 3 workers x 1/s
     const shop = await client.callTool({ name: 'list_purchases', arguments: {} });
     expect(shop.content[0].text).toContain('training');
+    expect(game.completed).not.toContain('catalog-resource');
+    const catalog = await client.readResource({ uri: 'game://catalog' });
+    expect(catalog.contents[0].text).toContain('Product milestones:');
+    expect(catalog.contents[0].text).toContain('training');
+    expect(catalog.contents[0].text).toContain('(current)');
     const bought = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(bought.content[0].text).toContain('Bought AI Training');
     expect(state.upgrades.training).toBe(1);
@@ -260,8 +265,8 @@ describe('the reference server through the proxy', () => {
     const broke = await client.callTool({ name: 'buy_upgrade', arguments: { id: 'training' } });
     expect(broke.isError).toBe(true);
     expect(broke.content[0].text).toContain('afford');
-    await waitFor(() => game.completed.length === 10);
-    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
+    await waitFor(() => game.completed.length === 11);
+    expect(new Set(game.completed)).toEqual(new Set(['handshake', 'describe', 'first-burn', 'big-burn', 'resource', 'catalog-resource', 'prompt', 'list-changed', 'progress', 'auto-purchase', 'elicitation']));
     expect(state.totalSpend).toBe(1030);
 
     // The proxy recorded both directions, with responses matched to their methods.
