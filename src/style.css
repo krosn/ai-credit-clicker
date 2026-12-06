@@ -217,3 +217,5 @@ main { flex: 1; display: flex; min-height: 0; }
 .names-box label { display: flex; flex-direction: column; gap: 4px; font-size: 9px; color: var(--dim); }
 .names-box input { font: inherit; font-size: 12px; padding: 8px; background: var(--bg); color: #fff; border: 2px solid var(--edge); }
 .names-box input:focus { outline: none; border-color: var(--gold); }
+.ms-item.clickable { cursor: pointer; }
+.ms-item.clickable:hover, .ms-item.clickable:focus-visible { border-color: var(--gold); outline: none; }

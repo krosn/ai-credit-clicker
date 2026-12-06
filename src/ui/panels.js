@@ -11,6 +11,9 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+// Finished milestones the player has re-opened. Kept here because the list redraws often.
+const reopened = new Set();
+
 /**
  * Redraws the milestone list, grouped by funding round. Within a round the milestones
  * open one at a time: only the first unfinished one shows its instructions, the rest
@@ -34,7 +37,8 @@ export function renderMilestones(list, done, unlocked) {
       li.appendChild(el('span', 'ms-box', isDone ? 'x' : ''));
       const body = el('div');
       body.appendChild(el('div', 'ms-title', m.title));
-      if (isCurrent) {
+      const expanded = isCurrent || (isDone && reopened.has(m.id));
+      if (expanded) {
         body.appendChild(el('div', 'ms-ask', `Management: "${m.ask}"`));
         const c = el('div', 'ms-concept');
         c.append(el('b', null, 'Concept: '), m.concept);
@@ -52,6 +56,19 @@ export function renderMilestones(list, done, unlocked) {
         body.appendChild(el('div', 'ms-concept', 'Locked: finish the milestone above first.'));
       } else {
         body.appendChild(el('div', 'ms-concept', active ? `Opens when ${round.name} closes.` : `Coming with ${round.name}.`));
+      }
+      if (isDone) {
+        li.classList.add('clickable');
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-expanded', String(expanded));
+        li.title = expanded ? 'Click to collapse' : 'Click to read the instructions again';
+        const toggle = () => {
+          if (reopened.has(m.id)) reopened.delete(m.id); else reopened.add(m.id);
+          renderMilestones(list, done, unlocked);
+        };
+        li.addEventListener('click', toggle);
+        li.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
       }
       li.appendChild(body);
       list.appendChild(li);
