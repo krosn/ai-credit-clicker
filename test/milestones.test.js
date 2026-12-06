@@ -113,10 +113,10 @@ describe('tracker', () => {
     expect(maxBurnPerCall(config, { productMilestones: [] })).toBe(1000);
   });
 
-  it('puts progress before batch_burn, and approval right after it', () => {
+  it('puts approval right after batch_burn, then progress', () => {
     const order = ACTIVE_MILESTONES.map((m) => m.id);
-    expect(order.indexOf('progress')).toBe(order.indexOf('list-changed') - 1);
     expect(order.indexOf('elicitation')).toBe(order.indexOf('list-changed') + 1);
+    expect(order.indexOf('progress')).toBe(order.indexOf('list-changed') + 2);
   });
 
   it('waits longer for bigger burns: about 1 s at 1k, 2 s at 10k, 5 s at 100k, capped at 10 s', () => {
