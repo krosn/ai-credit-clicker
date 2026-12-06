@@ -99,7 +99,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     const reason = typeof body.reason === 'string' ? body.reason.slice(0, 120) : null;
     const r = await bridge.command('burn', { amount, reason });
     if (r.ok) return json(res, 200, { burned: r.burned, ...stateBody(r.state) });
-    if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
+    if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the AI Program Budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
     if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
   }

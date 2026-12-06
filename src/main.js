@@ -7,7 +7,7 @@ import './stages.css';
 import { config } from './config.js';
 import {
   createState, click, tick, hire, canHire, hireProgress, nextHireCost, burnRate,
-  canStartNextPhase, clickValue, purchaseList, purchase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, featureUnlocked, phaseInfo, gridSizeFor, serialize, deserialize,
+  canStartNextPhase, clickValue, purchaseList, purchase, startNextPhase, workerRate, replacedShare, UPGRADE_IDS, upgradeInfo, canBuyUpgrade, buyUpgrade, mcpUnlocked, featureUnlocked, upgradeLevelUnlocked, upgradeVisible, phaseInfo, gridSizeFor, serialize, deserialize,
 } from './game/state.js';
 import { OfficeView } from './render/office.js';
 import { portraitSprite } from './render/sprites.js';
@@ -180,14 +180,14 @@ function upgradeText(id, level) {
 function renderUpgrades() {
   for (const id of UPGRADE_IDS) {
     const b = upgradeButtons[id];
-    b.hidden = !featureUnlocked(config, state, id);
+    b.hidden = !upgradeVisible(config, state, id);
     if (b.hidden) continue;
     const { level, max, cost } = upgradeInfo(config, state, id);
     const u = config.upgrades[id];
     const maxed = cost === null;
     b.disabled = !canBuyUpgrade(config, state, id);
     b.querySelector('.btn-title').textContent = id === 'asdlc' ? `${u.name} L${level + 1}/${max + 1}` : max === 1 ? u.name : `${u.name} ${level}/${max}`;
-    b.querySelector('.btn-sub').textContent = maxed ? (max === 1 ? 'Enabled' : 'Maxed out') : `${compact(cost)} usage`;
+    b.querySelector('.btn-sub').textContent = maxed ? (max === 1 ? 'Enabled' : 'Maxed out') : upgradeLevelUnlocked(config, state, id) ? `${compact(cost)} usage` : `Opens at ${config.phases[config.unlocks[id]].name}`;
     b.querySelector('.effect').textContent = maxed ? '' : upgradeText(id, level);
     b.querySelector('.progress span').style.width = `${maxed ? 100 : Math.min(1, state.usage / cost) * 100}%`;
   }
@@ -450,7 +450,7 @@ function renderHud(dt) {
   $('hire-progress').style.width = `${hireProgress(config, s) * 100}%`;
 
   // Parts of the game appear as funding rounds close.
-  const anyUpgrade = UPGRADE_IDS.some((id) => featureUnlocked(config, s, id));
+  const anyUpgrade = UPGRADE_IDS.some((id) => upgradeVisible(config, s, id));
   $('sec-upgrades').hidden = !anyUpgrade;
   $('open-milestones').hidden = !featureUnlocked(config, s, 'milestones');
   $('sec-mcp').hidden = !featureUnlocked(config, s, 'mcp');

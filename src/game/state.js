@@ -17,7 +17,7 @@ function roundSignificant(x, digits) {
   return Math.round(x / magnitude) * magnitude;
 }
 
-/** Phase info for phase index `i` (0 = management budget). */
+/** Phase info for phase index `i` (0 = AI Program Budget). */
 export function phaseInfo(cfg, i) {
   if (i < cfg.phases.length) return cfg.phases[i];
   const last = cfg.phases[cfg.phases.length - 1];
@@ -90,6 +90,16 @@ export function featureUnlocked(cfg, s, feature) {
   return s.phase >= (cfg.unlocks[feature] ?? 0);
 }
 
+/** Whether the next level of upgrade `id` may be bought: its round is funded, or it is one of the early levels. */
+export function upgradeLevelUnlocked(cfg, s, id) {
+  return featureUnlocked(cfg, s, id) || s.upgrades[id] < (cfg.earlyUnlockLevels?.[id] ?? 0);
+}
+
+/** Whether an upgrade's panel shows at all (fully unlocked, or it has early levels). */
+export function upgradeVisible(cfg, s, id) {
+  return featureUnlocked(cfg, s, id) || (cfg.earlyUnlockLevels?.[id] ?? 0) > 0;
+}
+
 /** Whether the MCP server is funded (the player has reached the unlock phase). */
 export function mcpUnlocked(cfg, s) {
   return featureUnlocked(cfg, s, 'mcp');
@@ -156,7 +166,7 @@ export function upgradeInfo(cfg, s, id) {
 }
 
 export function canBuyUpgrade(cfg, s, id) {
-  if (!featureUnlocked(cfg, s, id)) return false;
+  if (!upgradeLevelUnlocked(cfg, s, id)) return false;
   const { cost } = upgradeInfo(cfg, s, id);
   return cost !== null && s.usage >= cost;
 }
@@ -228,7 +238,7 @@ export function purchaseList(cfg, s) {
     cost: hireCost, affordable: canHire(cfg, s),
   }];
   for (const id of UPGRADE_IDS) {
-    if (!featureUnlocked(cfg, s, id)) continue;
+    if (!upgradeVisible(cfg, s, id)) continue;
     const { level, max, cost } = upgradeInfo(cfg, s, id);
     items.push({
       id, name: cfg.upgrades[id].name, effect: cost === null ? 'Maxed out' : upgradeEffect(cfg, s, id),
@@ -245,8 +255,8 @@ export function purchase(cfg, s, id) {
     const r = hire(cfg, s);
     return r.ok ? { ...r, milestones: r.milestones } : { ok: false, error: 'cannot-afford', milestones: [] };
   }
-  if (!featureUnlocked(cfg, s, id)) return { ok: false, error: 'locked', milestones: [] };
   if (upgradeInfo(cfg, s, id).cost === null) return { ok: false, error: 'maxed', milestones: [] };
+  if (!upgradeLevelUnlocked(cfg, s, id)) return { ok: false, error: 'locked', milestones: [] };
   return buyUpgrade(cfg, s, id) ? { ok: true, milestones: [] } : { ok: false, error: 'cannot-afford', milestones: [] };
 }
 

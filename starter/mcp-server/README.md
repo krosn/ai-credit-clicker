@@ -21,7 +21,7 @@ Fine, and it can be a great tutor. This folder has an `AGENTS.md` (and `CLAUDE.m
 
 ## How to work
 
-1. Start the game (`npm start` in the game repo), close the Management budget, pitch Series A.
+1. Start the game (`npm start` in the game repo), close the AI Program Budget, pitch Series A.
 2. Run your server, connect Claude Code, and run `/mcp` to check it's connected.
 3. Open **Product Milestones** in the game. It shows one milestone at a time (the rest are greyed out until you finish the one before). Read its concept and "How to do it", then do it in `mcp.js`. Restart the server, run `/mcp` to reconnect, and try it in Claude Code.
 4. Watch the **Protocol console** to see exactly what Claude Code sent and what your server answered.
