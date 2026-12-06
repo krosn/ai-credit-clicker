@@ -213,13 +213,13 @@ describe('worker upgrades', () => {
 });
 
 describe('game API burns', () => {
-  it('scale with worker upgrades like clicks do', () => {
+  it('ignore the upgrade multiplier (clicks and workers keep it)', () => {
     const s = createState(cfg);
     s.phase = cfg.unlocks.mcp;
     s.upgrades.training = 1; // base 2
     s.upgrades.frontier = 3; // x8
-    expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: true, burned: 1600 });
-    expect(s.totalSpend).toBe(1600);
+    expect(mcpBurn(cfg, s, 100)).toMatchObject({ ok: true, burned: 100 });
+    expect(s.totalSpend).toBe(100);
   });
 
   it('refuse while locked and burn once Series A is reached', () => {

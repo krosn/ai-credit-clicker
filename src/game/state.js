@@ -117,8 +117,8 @@ export function mcpBurn(cfg, s, amount) {
   if (!Number.isInteger(amount) || amount < 1 || amount > cfg.mcp.maxBurnPerCall) {
     return { ok: false, error: 'bad-amount', burned: 0, milestones: [] };
   }
-  // Like clicks, a call is worth more as worker upgrades raise the per-worker rate.
-  const burned = amount * (workerRate(cfg, s) / cfg.creditsPerWorkerPerSecond);
+  // Unlike clicks and workers, API burns ignore the upgrade multiplier: you burn exactly what you asked for.
+  const burned = amount;
   s.mcpCalls += 1;
   return { ok: true, burned, milestones: burn(cfg, s, burned) };
 }

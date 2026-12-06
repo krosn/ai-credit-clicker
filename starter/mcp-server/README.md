@@ -32,7 +32,7 @@ Fine, and it can be a great tutor. This folder has an `AGENTS.md` (and `CLAUDE.m
 | --- | --- |
 | A tool | Ask in plain words: "burn 300 credits in Credit Clicker, with a funny reason". Claude decides from your descriptions. |
 | A resource | Type `@` and pick it from the list, or ask Claude to read it. |
-| A prompt | Type `/` and pick `mcp__ai-credit-clicker__burn_harder` (the name is `mcp__<server>__<prompt>`), then fill its arguments. |
+| A prompt | Type `/` and pick `mcp__ai-credit-clicker__burn` (the name is `mcp__<server>__<prompt>`), then fill its arguments. |
 | list_changed | Burn enough that your server registers a new tool; Claude Code refreshes by itself. |
 | Progress | Ask for a long job; progress shows while the tool runs. |
 | Shopping | Ask Claude to "spend your usage on upgrades" or "improve the burn rate". Can it find the ids without help? |

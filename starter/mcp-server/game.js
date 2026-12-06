@@ -31,6 +31,9 @@ async function call(path, init) {
 
 export const getState = () => call('/api/state');
 
+// POST /api/burn: `amount` must be a whole number from 1 to the game's `maxBurnPerCall`
+// (1,000 to start; `getState()` reports the current value). Anything bigger is rejected with a 400.
+// The credits burned are exactly `amount`: upgrades don't multiply API burns.
 export const burn = (amount, reason) =>
   call('/api/burn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount, reason }) });
 

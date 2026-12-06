@@ -178,18 +178,15 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
 
   // Milestone 6: a prompt.
   server.registerPrompt(
-    'burn_harder',
+    'burn',
     {
-      title: 'Burn harder',
-      description: 'Asks the assistant to burn the rest of the budget, with a chosen level of enthusiasm.',
-      argsSchema: { intensity: z.enum(['polite', 'aggressive', 'reckless']).describe('How hard to burn: polite, aggressive or reckless.') },
+      title: 'Burn',
+      description: 'Burns a given amount of credits, with a novel and comical excuse for the spend.',
+      argsSchema: { amount: z.string().describe('How many credits to burn, e.g. 500.') },
     },
-    async ({ intensity }) => {
-      let status;
-      try { status = describe(await game.getState()); } catch (e) { status = e.message; }
-      const style = { polite: 'a few sensible calls', aggressive: 'many large calls', reckless: 'the biggest calls allowed, as fast as possible' }[intensity];
-      return { messages: [{ role: 'user', content: { type: 'text', text: `${status}\n\nUse the burn_credits tool to use up the rest of the budget with ${style}. Add a funny reason to each call.` } }] };
-    },
+    async ({ amount }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: `Use the burn_credits tool to burn ${amount} credits. Come up with a novel and comical reason to justify this large AI spend, and pass it as the reason.` } }],
+    }),
   );
 
   return server;
