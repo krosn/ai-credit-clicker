@@ -14,7 +14,7 @@ import { portraitSprite } from './render/sprites.js';
 import { connectBridge } from './bridge.js';
 import { iconImg } from './render/icons.js';
 import { fmt, compact, smoother } from './format.js';
-import { mcpBurn } from './game/state.js';
+import { mcpBurn, setNames, hasNames, fillNames, budgetTitle } from './game/state.js';
 import { createToolStats } from './game/toolStats.js';
 import { createTracker, ACTIVE_MILESTONES } from './game/productMilestones.js';
 import { createAudio } from './audio.js';
@@ -99,8 +99,8 @@ $('modal-ok').addEventListener('click', () => {
 });
 function queueMilestones(list) {
   for (const m of list) {
-    queueModal(m);
-    say(`${m.title} reacted to your ${fmt(m.totalSpend)} credit bill.`);
+    queueModal({ ...m, text: fillNames(config, state, m.text) });
+    say(`${m.title} reacted to ${state.companyName}'s ${fmt(m.totalSpend)} credit bill.`);
   }
 }
 
@@ -115,7 +115,33 @@ function say(line) {
 function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
-say(state.totalSpend > 0 ? 'Welcome back. The meter kept its place.' : 'Management: "We bought AI. Please use it."');
+function greet() {
+  say(state.totalSpend > 0
+    ? `Welcome back, ${state.playerName}. The meter kept its place.`
+    : `Management: "${state.companyName} bought AI, ${state.playerName}. Please use it."`);
+}
+
+// ---- name prompt ---------------------------------------------------------------
+
+function askNames() {
+  $('modal-ok').disabled = true;
+  $('names').classList.remove('hidden');
+  $('player-name').value = '';
+  $('company-name').value = '';
+  $('player-name').focus();
+}
+$('names-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  setNames(config, state, $('player-name').value, $('company-name').value);
+  localStorage.setItem(SAVE_KEY, serialize(state));
+  $('names').classList.add('hidden');
+  $('modal-ok').disabled = false;
+  greet();
+  bridge.pushState();
+});
+if (hasNames(state)) greet();
+else askNames();
+
 
 // ---- buttons -----------------------------------------------------------------
 
@@ -139,9 +165,9 @@ $('next-phase').addEventListener('click', () => {
   queueModal({
     who: 'investors',
     title: `${p.name} closed!`,
-    text: `Investors hand you a fresh budget of ${fmt(p.budget)} credits and expect every one of them burned. Unlocks: ${p.unlocks}.`,
+    text: `Investors hand ${state.companyName} a fresh budget of ${fmt(p.budget)} credits and expect ${state.playerName} to burn every one of them. Unlocks: ${p.unlocks}.`,
   });
-  say(`${p.name}: ${fmt(p.budget)} credits to burn.`);
+  say(`${p.name}: ${fmt(p.budget)} credits to burn at ${state.companyName}.`);
   bridge.pushState(); // tell the MCP server right away, so it unlocks now
 });
 
@@ -229,6 +255,7 @@ $('reset').addEventListener('click', () => {
   disarmReset();
   closeSettings();
   say('Fresh start. The budget is untouched.');
+  askNames();
 });
 
 // ---- MCP bridge ----------------------------------------------------------------
@@ -244,6 +271,8 @@ const seen = new Set(); // a reconnecting tab gets the recent messages again; sk
 const snapshot = () => ({
   phase: state.phase,
   phaseName: phaseInfo(config, state.phase).name,
+  playerName: state.playerName,
+  companyName: state.companyName,
   budget: state.budget,
   totalSpend: state.totalSpend,
   workers: state.workers,
@@ -259,7 +288,7 @@ function observe(event) {
   if (!finished.length) return;
   state.productMilestones = tracker.done;
   for (const m of finished) {
-    queueModal({ who: 'manager', title: 'Product milestone reached', sub: m.title, text: `${m.did}\n\n"${m.reaction}"` });
+    queueModal({ who: 'manager', title: 'Product milestone reached', sub: m.title, text: `${m.did}\n\n"${m.reaction}"\n\nNice work, ${state.playerName}.` });
     say(`Product milestone: ${m.title}`);
   }
   $('open-milestones').classList.add('fresh');
@@ -306,7 +335,7 @@ const bridge = connectBridge({
     if (!r.ok) return { ok: false, error: r.error };
     view.mcpBurned(r.burned, now());
     queueMilestones(r.milestones);
-    if (cmd.reason) say(`Your server burned ${fmt(r.burned)} credits on: ${cmd.reason}`);
+    if (cmd.reason) say(`Your server burned ${fmt(r.burned)} credits for ${state.companyName} on: ${cmd.reason}`);
     observe({ type: 'burn', amount: r.burned });
     return { ok: true, burned: r.burned, state: snapshot() };
   },
@@ -420,6 +449,7 @@ function renderHud(dt) {
   $('click-value').textContent = `Each click burns ${compact(clickValue(config, s))} credit${clickValue(config, s) === 1 ? '' : 's'}.`;
   $('rate').textContent = compact(burnRate(config, s));
   $('worker-rate').textContent = `${compact(workerRate(config, s))}/s`;
+  $('budget-title').textContent = budgetTitle(config, s);
   $('phase-name').textContent = phase.name;
   const stage = Math.min(s.phase, 3); // how fancy the office and panels look
   if (document.body.dataset.stage !== String(stage)) document.body.dataset.stage = stage;

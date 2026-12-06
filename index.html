@@ -15,7 +15,7 @@
           <div class="sub"><span id="rate">1</span> credits/s</div>
         </div>
         <div class="budget">
-          <div class="label"><span id="phase-name">AI Program Budget</span></div>
+          <div class="label"><span id="budget-title">AI Program Budget</span> <span class="round">· <span id="phase-name">Pre-investment</span></span></div>
           <div class="meter" id="meter"><div class="fill" id="meter-fill"></div><div class="meter-text" id="meter-text"></div></div>
           <div class="sub" id="budget-note">Management wants it all used.</div>
         </div>
@@ -143,6 +143,16 @@
             <button id="settings-close" class="btn btn-close">Close</button>
           </div>
         </div>
+      </div>
+
+      <div class="modal hidden" id="names" role="dialog" aria-modal="true" aria-label="Welcome">
+        <form class="modal-box names-box" id="names-form" autocomplete="off">
+          <h3>Welcome to your first day</h3>
+          <p>Management bought AI and needs someone to use it. Who are you, and where do you work?</p>
+          <label>Your name <input id="player-name" maxlength="24" placeholder="Boss" /></label>
+          <label>Company name <input id="company-name" maxlength="24" placeholder="Your Company" /></label>
+          <button class="btn" type="submit">Start burning</button>
+        </form>
       </div>
 
       <div class="modal hidden" id="modal" role="dialog" aria-modal="true">

@@ -10,7 +10,7 @@ Everything in the side panel was visible from the first second. Kevin wanted eac
 
 ## Decision
 
-`config.unlocks` maps each part of the game to the phase index that opens it (0 = pre-funding, 1 = Series A, 2 = Series B, 3 = Series C). Before that phase the panel is hidden and the game refuses the purchase (`locked` from `purchase()` and from the HTTP API).
+`config.unlocks` maps each part of the game to the phase index that opens it (0 = pre-investment, 1 = Series A, 2 = Series B, 3 = Series C). Before that phase the panel is hidden and the game refuses the purchase (`locked` from `purchase()` and from the HTTP API).
 
 | Round closes | New in the game |
 | --- | --- |

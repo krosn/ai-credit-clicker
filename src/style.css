@@ -211,3 +211,9 @@ main { flex: 1; display: flex; min-height: 0; }
 .modal-box h4 { margin: -6px 0 12px; font-size: 11px; font-weight: normal; color: var(--blue); }
 .modal-box h4.hidden { display: none; }
 #modal-text { white-space: pre-line; }
+
+/* First-run name prompt */
+.names-box { flex-direction: column; gap: 10px; width: min(420px, 92vw); }
+.names-box label { display: flex; flex-direction: column; gap: 4px; font-size: 9px; color: var(--dim); }
+.names-box input { font: inherit; font-size: 12px; padding: 8px; background: var(--bg); color: #fff; border: 2px solid var(--edge); }
+.names-box input:focus { outline: none; border-color: var(--gold); }

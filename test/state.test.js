@@ -5,6 +5,7 @@ import {
   canHire, hireProgress, canStartNextPhase, startNextPhase, serialize, deserialize, burnRate,
   workerRate, clickValue, buyUpgrade, upgradeInfo, replacedShare, isReplaced,
   mcpBurn, featureUnlocked, purchase, purchaseList,
+  setNames, hasNames, fillNames, budgetTitle, cleanName,
 } from '../src/game/state.js';
 
 const cfg = config;
@@ -275,5 +276,48 @@ describe('funding round unlocks', () => {
     s.phase = 1;
     expect(buyUpgrade(cfg, s, 'training')).toBe(true);
     expect(s.upgrades.training).toBe(3);
+  });
+});
+
+describe('player and company names', () => {
+  it('start empty, so the game asks', () => {
+    const s = createState(cfg);
+    expect(hasNames(s)).toBe(false);
+    expect(s.playerName).toBe('');
+  });
+
+  it('are cleaned, capped, and default when blank', () => {
+    const s = createState(cfg);
+    setNames(cfg, s, '  Kevin   K ', 'x'.repeat(60));
+    expect(s.playerName).toBe('Kevin K');
+    expect(s.companyName).toHaveLength(cfg.maxNameLength);
+    setNames(cfg, s, '', '   ');
+    expect(s.playerName).toBe(cfg.defaultNames.player);
+    expect(s.companyName).toBe(cfg.defaultNames.company);
+    expect(hasNames(s)).toBe(true);
+    expect(cleanName(cfg, null)).toBe('');
+  });
+
+  it('survive a save and load, and old saves load without them', () => {
+    const s = createState(cfg);
+    setNames(cfg, s, 'Kevin', 'Acme');
+    const back = deserialize(cfg, serialize(s));
+    expect([back.playerName, back.companyName]).toEqual(['Kevin', 'Acme']);
+    const { playerName, companyName, ...old } = s;
+    expect(hasNames(deserialize(cfg, JSON.stringify(old)))).toBe(false);
+  });
+
+  it('fill texts and title the budget', () => {
+    const s = createState(cfg);
+    setNames(cfg, s, 'Kevin', 'Acme');
+    expect(fillNames(cfg, s, '{player} at {company}, {player}!')).toBe('Kevin at Acme, Kevin!');
+    expect(budgetTitle(cfg, s)).toBe("Acme's AI Program Budget");
+    expect(phaseInfo(cfg, 0).name).toBe('Pre-investment');
+  });
+
+  it('are used by the shock milestones', () => {
+    const texts = cfg.milestones.map((m) => m.text).join(' ');
+    expect(texts).toContain('{player}');
+    expect(texts).toContain('{company}');
   });
 });

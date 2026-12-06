@@ -17,7 +17,7 @@ function roundSignificant(x, digits) {
   return Math.round(x / magnitude) * magnitude;
 }
 
-/** Phase info for phase index `i` (0 = AI Program Budget). */
+/** Phase info for phase index `i` (0 = Pre-investment). */
 export function phaseInfo(cfg, i) {
   if (i < cfg.phases.length) return cfg.phases[i];
   const last = cfg.phases[cfg.phases.length - 1];
@@ -53,6 +53,8 @@ export function seatFor(i) {
 export function createState(cfg) {
   return {
     version: SAVE_VERSION,
+    playerName: '', // asked for once at the start; '' = not asked yet
+    companyName: '',
     totalSpend: 0, // score: only goes up
     phase: 0,
     budget: phaseInfo(cfg, 0).budget, // remaining budget, can go negative
@@ -281,6 +283,34 @@ export function checkMilestones(cfg, s) {
     }
   }
   return reached;
+}
+
+/** Clean a typed name: trim, collapse spaces, cap the length. */
+export function cleanName(cfg, raw) {
+  return String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, cfg.maxNameLength);
+}
+
+/** Set both names. Blank entries fall back to the defaults. */
+export function setNames(cfg, s, player, company) {
+  s.playerName = cleanName(cfg, player) || cfg.defaultNames.player;
+  s.companyName = cleanName(cfg, company) || cfg.defaultNames.company;
+}
+
+/** The player has been asked for their names. */
+export function hasNames(s) {
+  return Boolean(s.playerName && s.companyName);
+}
+
+/** Replace {player} and {company} in a text. */
+export function fillNames(cfg, s, text) {
+  return String(text)
+    .replaceAll('{player}', s.playerName || cfg.defaultNames.player)
+    .replaceAll('{company}', s.companyName || cfg.defaultNames.company);
+}
+
+/** "Acme's AI Program Budget" (the label above the meter). */
+export function budgetTitle(cfg, s) {
+  return `${s.companyName || cfg.defaultNames.company}'s AI Program Budget`;
 }
 
 export function serialize(s) {
