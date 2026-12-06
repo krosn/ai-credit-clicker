@@ -94,7 +94,7 @@ Kevin found the game ran away once the first few multipliers were bought, so on 
 
 To pick the numbers, a simple script played the game like a fairly keen player: 4 clicks a second, always buying the hire or upgrade with the best extra burn per usage spent. Without ever using MCP it took about 5 minutes to burn the old 15,000 management budget, about 25 minutes for Series A, about 17 for Series B and about 10 for Series C. Real players will be slower or faster, so treat these as a starting point.
 
-**MCP burns scale with upgrades, like clicks.** A call to the game's burn API burns `amount × (per-worker rate ÷ base rate)`, so training, frontier, auto-approve and ASDLC all boost it. The cap (`mcp.maxBurnPerCall`) applies to the requested amount before the multiplier. Series A's budget is large enough that clicking and workers alone take a long time, while a few hundred MCP calls at the cap finish it. Without that scaling, a flat 1,000 per call would be negligible next to multiplied worker rates.
+**MCP burns are not multiplied by upgrades.** A call to the game's burn API burns exactly the `amount` requested (capped at `mcp.maxBurnPerCall`). Upgrades (training, frontier, auto-approve, ASDLC) boost clicks and workers only, so the player's server has to earn its keep by making more, bigger calls.
 
 ## How this ties to the learning phases
 

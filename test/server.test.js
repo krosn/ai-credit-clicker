@@ -242,7 +242,7 @@ describe('the reference server through the proxy', () => {
     await waitFor(() => game.completed.includes('mission-resource'));
     expect(game.completed).not.toContain('resource');
     await client.readResource({ uri: 'game://state' });
-    await client.getPrompt({ name: 'burn_harder', arguments: { intensity: 'reckless' } });
+    await client.getPrompt({ name: 'burn', arguments: { amount: '500' } });
     // 1,000 burned this session: the batch tool appears and the client was told
     await waitFor(() => game.completed.includes('list-changed'));
     const names = (await client.listTools()).tools.map((t) => t.name);
