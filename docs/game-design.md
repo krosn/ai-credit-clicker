@@ -12,9 +12,13 @@ The core look, story and loop of the game. The MCP and auth phases (see the root
 
 You're not burning credits out of malice: you're told to.
 
-1. **AI Program Budget.** Management hands you an AI budget and wants it used. Spend it all to move on.
+1. **Pre-investment (the AI Program Budget).** Management hands you an AI budget and wants it used. Spend it all to move on.
 2. **Funding rounds.** Investors start throwing money at the company through startup funding rounds (Series A, B, C, and so on), expecting you to use all of it. Each round sets a bigger budget; once you've burned through it, the next round is available.
 3. **AI founders.** Eventually AI founders congratulate you on trailblazing and invest in your company.
+
+## Player and company names
+
+On first launch (and after a reset, or when loading an old save without names) the game asks for the player's name and a company name; blank entries become "Boss" and "Your Company" (`config.defaultNames`). Both are saved in the game state, stored only in the browser's localStorage, and also appear in the MCP game-state snapshot (`playerName`, `companyName`). The label above the meter reads "<Company>'s AI Program Budget · <round>", where the first round is "Pre-investment". Names show up in the shock milestone texts (`{player}` and `{company}` in `config.milestones`), the round-closed pop-up, product milestone pop-ups and some ticker lines.
 
 ## Shock milestones
 
@@ -98,7 +102,7 @@ Each budget the player burns through unlocks the next learning phase, kept simpl
 
 | Game phase | Budget comes from | Unlocks |
 | --- | --- | --- |
-| 1 | The AI Program Budget (management)| Manual clicking, workers, first 2 AI Training levels |
+| 1 | Pre-investment: the AI Program Budget (management)| Manual clicking, workers, first 2 AI Training levels |
 | 2 | Series A | Product Milestones, the MCP server, AI Training |
 | 3 | Series B | Frontier models, custom MCP client |
 | 4 | Series C | ASDLC, Auto-approve, then authorized tools |

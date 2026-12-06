@@ -90,7 +90,7 @@ export const config = {
   // Budgets, one per phase. Burn through a budget (it can go negative) and
   // you can start the next phase, which resets the budget to the next amount.
   phases: [
-    { name: 'AI Program Budget', budget: 500, unlocks: 'Manual clicking, workers and the first 2 levels of AI Training' },
+    { name: 'Pre-investment', budget: 500, unlocks: 'Manual clicking, workers and the first 2 levels of AI Training' },
     { name: 'Series A', budget: 2_000_000, unlocks: 'Product Milestones, the MCP server and AI Training' },
     { name: 'Series B', budget: 500_000_000, unlocks: 'Frontier models and your own MCP client (coming soon)' },
     { name: 'Series C', budget: 10_000_000_000_000, unlocks: 'ASDLC and Auto-approve, then authorized tools (coming soon)' },
@@ -123,6 +123,11 @@ export const config = {
   // Rounds after the last listed phase: Series E, F, ... with budget times this.
   laterPhaseBudgetMultiplier: 1000,
 
+  // Names used when the player skips the name prompt. Texts below may use
+  // {player} and {company}; the game fills them in (see fillNames in state.js).
+  defaultNames: { player: 'Boss', company: 'Your Company' },
+  maxNameLength: 24,
+
   // Shock milestones, triggered once when total spend reaches `totalSpend`.
   // `who` picks the portrait drawn in the popup.
   milestones: [
@@ -131,28 +136,28 @@ export const config = {
       who: 'manager',
       totalSpend: 500,
       title: 'Your manager',
-      text: "Wait, the whole AI budget? Already?! ...I mean, great initiative. I'll ask finance for more.",
+      text: "Wait, {player}, the whole AI budget? Already?! ...I mean, great initiative. I'll ask finance for more.",
     },
     {
       id: 'ceo',
       who: 'ceo',
       totalSpend: 2_000_000,
       title: 'The CEO',
-      text: 'I just saw the invoice. Two million credits?! ...Is this what they mean by "AI-first"?',
+      text: 'I just saw the invoice, {player}. Two million credits?! ...Is this what they mean by "{company} is AI-first"?',
     },
     {
       id: 'investors',
       who: 'investors',
       totalSpend: 500_000_000,
       title: 'Your investors',
-      text: "We've never seen a burn rate like this. We're horrified. We're also doubling down.",
+      text: "We've never seen a burn rate like {company}'s. We're horrified. We're also doubling down.",
     },
     {
       id: 'founders',
       who: 'founder',
       totalSpend: 10_000_000_000_000,
       title: 'The AI founders',
-      text: "Congratulations on trailblazing! Nobody has used our product this hard. We'd like to invest.",
+      text: "Congratulations on trailblazing, {player}! Nobody at {company} has used our product this hard. We'd like to invest.",
     },
   ],
 
