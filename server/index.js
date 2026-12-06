@@ -49,6 +49,7 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
       if (path === '/mcp' || (cfg.mcp.auth && path.startsWith('/.well-known/'))) return await proxy.handle(req, res);
       if (path === '/api/state' && req.method === 'GET') return await apiState(res);
       if (path === '/api/burn' && req.method === 'POST') return await apiBurn(req, res);
+      if (path === '/api/milestones' && req.method === 'GET') return await apiMilestones(res);
       if (path === '/api/purchases' && req.method === 'GET') return await apiPurchases(res);
       if (path === '/api/purchase' && req.method === 'POST') return await apiPurchase(req, res);
       if (path === '/bridge/events' && req.method === 'GET') {
@@ -102,6 +103,13 @@ export function createServer({ cfg = config, bridge = new Bridge(), upstream = c
     if (r.error === 'locked') return json(res, 403, { error: 'locked', message: `The MCP server isn't funded yet. Burn through the Management budget and pitch for ${cfg.phases[cfg.unlocks.mcp].name} first.` });
     if (r.error === 'bad-amount') return json(res, 400, { error: 'bad-amount', message: 'The game refused that amount.' });
     json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+  }
+
+  async function apiMilestones(res) {
+    if (!bridge.connected) return json(res, 503, { error: 'no-game', message: noGame });
+    const r = await bridge.command('milestones');
+    if (!r.ok) return json(res, 504, { error: r.error, message: "The game didn't answer. Is the tab still open?" });
+    json(res, 200, { unlocked: r.state.phase >= cfg.unlocks.mcp, milestones: r.milestones });
   }
 
   async function apiPurchases(res) {

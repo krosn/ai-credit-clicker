@@ -283,6 +283,11 @@ const bridge = connectBridge({
   },
   command(cmd) {
     if (cmd.type === 'status') return { ok: true, state: snapshot() };
+    if (cmd.type === 'milestones') {
+      const firstOpen = ACTIVE_MILESTONES.find((m) => !tracker.isDone(m.id))?.id;
+      const list = ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: m.id === firstOpen }));
+      return { ok: true, milestones: list, state: snapshot() };
+    }
     if (cmd.type === 'purchases') return { ok: true, purchases: purchaseList(config, state), state: snapshot() };
     if (cmd.type === 'purchase') {
       if (!mcpUnlocked(config, state)) return { ok: false, error: 'locked' };

@@ -34,6 +34,7 @@ Claude Code ──MCP──▶ game :3939/mcp ──forwards──▶ your serve
 | `GET /api/state` | `{ phase, phaseName, budget, totalSpend, workers, burnRate, workerRate, usage, unlocked, maxBurnPerCall }`. `burnRate` is credits per second from all workers, `workerRate` per worker, `usage` what purchases are paid with |
 | `POST /api/burn` `{ "amount": 250, "reason": "optional text" }` | `{ burned, ...state }`, or an error: `400` bad amount (1 to `maxBurnPerCall`, integer), `403` still locked, `503` no game tab open, `504` the tab didn't answer |
 | `GET /api/purchases` | `{ usage, unlocked, items: [{ id, name, effect, level, max, cost, affordable }] }`: a hire and the four upgrades, with prices |
+| `GET /api/milestones` | `{ unlocked, milestones: [{ id, title, ask, done, current }] }`: the Product Milestones and which are done; `current` is the one the game is showing. No spoilers: the "how to do it" text stays in the game |
 | `POST /api/purchase` `{ "id": "training" }` | `{ bought, usage, ...state }`, or `409` (cannot afford, or maxed), `400` unknown id, `403` still locked, `503` no game tab. Ids: `hire`, `training`, `frontier`, `autoApprove`, `asdlc` |
 
 ## Setup

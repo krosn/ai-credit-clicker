@@ -1,7 +1,7 @@
 // Test stand-ins: a fake browser (the game tab) and a way to start MCP servers on free ports.
 import { config } from '../src/config.js';
 import { mcpBurn, mcpUnlocked, phaseInfo, purchaseList, purchase, burnRate, workerRate } from '../src/game/state.js';
-import { createTracker } from '../src/game/productMilestones.js';
+import { createTracker, ACTIVE_MILESTONES } from '../src/game/productMilestones.js';
 
 /** Plays the part of the browser: holds game state, answers bridge commands, feeds the tracker like main.js does. */
 export async function fakeGame(base, state, { onBurn } = {}) {
@@ -28,6 +28,7 @@ export async function fakeGame(base, state, { onBurn } = {}) {
           if (ev === 'traffic') { traffic.push(data); feed({ type: 'rpc', ...data, ok: data.ok }); }
           if (ev !== 'command') continue;
           if (data.type === 'status') { await post('result', { id: data.id, ok: true, state: snap() }); continue; }
+          if (data.type === 'milestones') { const open = ACTIVE_MILESTONES.find((m) => !tracker.isDone(m.id))?.id; await post('result', { id: data.id, ok: true, milestones: ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: m.id === open })), state: snap() }); continue; }
           if (data.type === 'purchases') { await post('result', { id: data.id, ok: true, purchases: purchaseList(config, state), state: snap() }); continue; }
           if (data.type === 'purchase') {
             const p = mcpUnlocked(config, state) ? purchase(config, state, data.item) : { ok: false, error: 'locked' };
