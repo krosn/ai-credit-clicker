@@ -13,12 +13,12 @@ const describe = (s) =>
   (s.burnRate !== undefined ? ` Burn rate: ${fmt(s.burnRate)} credits/s from ${s.workers} workers (${s.workerRate} each). Usage available to spend on purchases: ${fmt(s.usage)}.` : '');
 
 const BIG_SPEND = 500; // ask the player before burning more than this in one call
-const UNLOCK_BATCHES_AFTER = 1000; // credits burned through this session before the bonus tool appears
+const UNLOCK_BATCH_BURN_AFTER = 10_000; // credits burned through burn_credits while this server runs, before batch_burn appears
 
-export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_MS ?? 600) } = {}) {
+export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_MS ?? 10) } = {}) {
   const server = new McpServer({ name: 'reference-ai-credit-server', version: '1.0.0' });
   let burnedThisSession = 0;
-  let batchesUnlocked = false;
+  let batchBurnUnlocked = false;
 
   server.registerTool(
     'get_credits',
@@ -58,7 +58,7 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
       try {
         const r = await game.burn(amount, reason);
         burnedThisSession += r.burned;
-        maybeUnlockBatches();
+        maybeUnlockBatchBurn();
         return text(`Burned ${fmt(r.burned)} credits. ${describe(r)}`);
       } catch (e) {
         return text(e.message, true);
@@ -100,36 +100,41 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 7: a premium tool that appears after enough spending. registerTool after connect sends list_changed.
-  function maybeUnlockBatches() {
-    if (batchesUnlocked || burnedThisSession < UNLOCK_BATCHES_AFTER) return;
-    batchesUnlocked = true;
+  // Milestone 7: a tool that appears after 10,000 credits burned while the server runs. registerTool after connect sends list_changed.
+  function maybeUnlockBatchBurn() {
+    if (batchBurnUnlocked || burnedThisSession < UNLOCK_BATCH_BURN_AFTER) return;
+    batchBurnUnlocked = true;
     // Milestone 8: progress notifications for a long burn.
     server.registerTool(
-      'burn_in_batches',
+      'batch_burn',
       {
-        title: 'Burn in batches',
-        description: 'Premium: burns credits in several batches with progress updates, for big jobs. Unlocked after 1,000 credits burned. Total burned = batches x amountPerBatch.',
+        title: 'Batch burn',
+        description:
+          'Burns a large amount of credits in one request, so the AI does not have to call burn_credits over and over. The server splits the amount into the largest burn the game allows per call ' +
+          'and burns the pieces 10 ms apart, with progress updates. Use it for big amounts, from 1 to 1,000,000 credits.',
         inputSchema: {
-          batches: z.number().int().min(1).max(10).describe('How many batches to run, 1 to 10.'),
-          amountPerBatch: z.number().int().min(1).max(200).describe('Credits to burn per batch, 1 to 200.'),
+          amount: z.number().int().min(1).max(1_000_000).describe('Total credits to burn: a whole number from 1 to 1,000,000.'),
+          reason: z.string().max(120).optional().describe('What the credits were burned on. Shown in the game, so make it fun.'),
         },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
-      async ({ batches, amountPerBatch }, extra) => {
+      async ({ amount, reason }, extra) => {
         const token = extra._meta?.progressToken;
-        let total = 0;
+        let burned = 0;
         try {
-          for (let i = 1; i <= batches; i++) {
-            const r = await game.burn(amountPerBatch, `batch ${i} of ${batches}`);
-            total += r.burned;
+          const max = (await game.getState()).maxBurnPerCall ?? 1000;
+          while (burned < amount) {
+            const r = await game.burn(Math.min(max, amount - burned), reason);
+            burned += r.burned;
+            burnedThisSession += r.burned;
             if (token !== undefined) {
-              await extra.sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: i, total: batches, message: `Batch ${i} of ${batches} done` } });
+              await extra.sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: burned, total: amount, message: `Burned ${fmt(burned)} of ${fmt(amount)}` } });
             }
-            if (i < batches) await new Promise((r) => setTimeout(r, batchDelayMs));
+            if (burned < amount) await new Promise((res) => setTimeout(res, batchDelayMs));
           }
-          return text(`Burned ${fmt(total)} credits in ${batches} batches.`);
+          return text(`Burned ${fmt(burned)} credits in batches of up to ${fmt(max)}.`);
         } catch (e) {
-          return text(`${e.message} (burned ${fmt(total)} before it failed)`, true);
+          return text(`${e.message} (burned ${fmt(burned)} of ${fmt(amount)} before it failed)`, true);
         }
       },
     );

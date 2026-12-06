@@ -26,13 +26,17 @@ Progress is saved in the game's save file (`productMilestones`).
 | 4 | "Our AI products must internalize company values." | Resources as standing context | `resources/read` succeeded while the server fetched `GET /api/objective`; that read does not count toward the next two resource milestones |
 | 5 | "Finance wants a live game-state feed." | Resources | `resources/read` succeeded |
 | 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
-| 7 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
+| 7 | "Our competitors added this new feature for announcing that new tools have been added..." (title: "Premium features only for big spenders") | `notifications/tools/list_changed`: the agent is told about new tools and sees them without Reconnect | The server sent `list_changed`, and the client fetched `tools/list` afterwards. Prescribed: register a `batch_burn` tool once the burn tool has burned 10,000 credits while the server runs. `batch_burn` buckets one big amount into the game's max burn per call (`maxBurnPerCall`, 1,000 to start) and burns every 10 ms |
 | 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
 | 9 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
 | 10 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
 | 11 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
 
 Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
+
+### Troubleshooting (? button)
+
+The Product Milestones panel has a **?** button next to Close with three tips: start the MCP server you developed; restart it after code changes; to see a new tool or resource, announce it through `registerTool()` or find the game's server with `/mcp` and choose Reconnect.
 
 ### Guesses to revisit
 

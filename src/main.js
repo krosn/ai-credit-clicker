@@ -357,6 +357,11 @@ $('open-milestones').addEventListener('click', () => {
   open('milestones');
 });
 $('milestones-close').addEventListener('click', () => shut('milestones'));
+$('milestones-help').addEventListener('click', () => {
+  const tips = $('milestones-tips');
+  tips.hidden = !tips.hidden;
+  $('milestones-help').setAttribute('aria-expanded', String(!tips.hidden));
+});
 function renderTools() {
   const rows = toolStats.rows();
   const box = $('srv-tools');

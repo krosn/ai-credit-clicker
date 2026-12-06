@@ -197,6 +197,10 @@ main { flex: 1; display: flex; min-height: 0; }
 .ms-round-count { font-size: 8px; color: var(--dim); }
 .ms-item.current { border-color: var(--gold); }
 .ms-item.locked { opacity: 0.4; }
+.head-btns { display: flex; gap: 6px; }
+.ms-tips { margin: 6px 0; padding: 8px 10px; border: 2px solid var(--blue); font-size: 9px; line-height: 1.8; color: var(--text); }
+.ms-tips ol { margin: 2px 0 0; padding-left: 18px; }
+.ms-tips code { font-family: monospace; }
 .ms-how-title { margin-top: 6px; color: var(--blue); font-size: 8px; }
 .ms-how { margin: 2px 0 4px; padding-left: 16px; font-size: 9px; line-height: 1.8; color: var(--text); }
 .ms-how code, .ms-ask code { font-family: monospace; }
