@@ -6,7 +6,7 @@
 
 ## Why
 
-The built-in phase 2 server taught only how to register a server with Claude Code. See [ADR-0006](../adr/0006-player-builds-the-phase2-server.md).
+The built-in phase 2 server taught only how to register a server with Claude Code. See [ADR-0006](../adr/0006-player-builds-the-mcp-server.md).
 
 ## Done when
 

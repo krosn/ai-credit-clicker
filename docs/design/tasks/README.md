@@ -29,7 +29,7 @@ When a task is finished, set its status to `Done`, add a line on the outcome (an
 | [0005](0005-keycloak-side-by-side.md) | Try Keycloak side by side with `oidc-provider` | 4 | Todo (later) |
 | [0006](0006-refine-visual-theme.md) | Refine the visual theme | all | Todo (later) |
 | [0007](0007-humor-and-feel.md) | Define the game's humor and feel | all | Todo (later) |
-| [0008](0008-tune-phase1-pacing.md) | Tune phase 1 pacing and confirm the hiring reading | 1 | Todo |
+| [0008](0008-tune-manual-burning-pacing.md) | Tune phase 1 pacing and confirm the hiring reading | 1 | Todo |
 | [0009](0009-protocol-console-mvp.md) | Protocol console MVP | 2+ | Done for MCP traffic; auth traffic todo |
 | [0010](0010-tune-upgrade-pricing.md) | Tune worker upgrade prices and confirm the ASDLC reading | 1 | Todo |
-| [0011](0011-phase2-redesign-progress.md) | Phase 2 redesign: player builds the server | 2 | In progress |
+| [0011](0011-mcp-server-redesign-progress.md) | Phase 2 redesign: player builds the server | 2 | In progress |

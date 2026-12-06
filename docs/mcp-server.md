@@ -1,6 +1,6 @@
 # Phase 2: build your MCP server
 
-**Phase:** 2  ·  **Status:** implemented (redesign, [ADR-0006](design/adr/0006-player-builds-the-phase2-server.md))
+**Phase:** 2  ·  **Status:** implemented (redesign, [ADR-0006](design/adr/0006-player-builds-the-mcp-server.md))
 
 ## What it is
 
@@ -84,6 +84,6 @@ Each row is one JSON-RPC message. Switch on **Show HTTP headers** in the window 
 
 ## Related
 
-- ADRs: [0004](design/adr/0004-claude-code-for-claude-phase.md), [0005](design/adr/0005-phase2-unauthenticated-local-mcp-bridge.md), [0006](design/adr/0006-player-builds-the-phase2-server.md)
+- ADRs: [0004](design/adr/0004-claude-code-for-claude-phase.md), [0005](design/adr/0005-unauthenticated-local-mcp-bridge.md), [0006](design/adr/0006-player-builds-the-mcp-server.md)
 - Docs: [Product Milestones](product-milestones.md), [Protocol console](protocol-console.md)
-- Tasks: [0009](design/tasks/0009-protocol-console-mvp.md), [0011](design/tasks/0011-phase2-redesign-progress.md)
+- Tasks: [0009](design/tasks/0009-protocol-console-mvp.md), [0011](design/tasks/0011-mcp-server-redesign-progress.md)
