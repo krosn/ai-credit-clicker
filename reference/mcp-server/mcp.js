@@ -104,38 +104,8 @@ export function buildMcpServer({ batchDelayMs = Number(process.env.BATCH_DELAY_M
     },
   );
 
-  // Milestone 7: progress notifications for a long job. The game takes a while to answer burns, so a job in steps looks frozen without them.
-  server.registerTool(
-    'burn_in_steps',
-    {
-      title: 'Burn in steps',
-      description: 'Burns credits in five equal steps and reports progress after each one, so a long job does not look frozen. Use it for amounts from 5 to 1000 credits when the player wants to watch the burn happen.',
-      inputSchema: {
-        amount: z.number().int().min(5).max(1000).describe('Total credits to burn over the five steps: a whole number from 5 to 1000.'),
-        reason: z.string().max(120).optional().describe('What the credits were burned on. Shown in the game, so make it fun.'),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    },
-    async ({ amount, reason }, extra) => {
-      const token = extra._meta?.progressToken;
-      let burned = 0;
-      try {
-        for (let i = 1; i <= 5; i++) {
-          const piece = Math.floor((amount * i) / 5) - Math.floor((amount * (i - 1)) / 5);
-          const r = await game.burn(piece, reason);
-          burned += r.burned;
-          burnedThisSession += r.burned;
-          if (token !== undefined) await extra.sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: i, total: 5, message: `Step ${i} of 5: burned ${fmt(burned)} of ${fmt(amount)}` } });
-        }
-        maybeUnlockBatchBurn();
-        return text(`Burned ${fmt(burned)} credits in 5 steps.`);
-      } catch (e) {
-        return text(`${e.message} (burned ${fmt(burned)} of ${fmt(amount)} before it failed)`, true);
-      }
-    },
-  );
-
-  // Milestone 8: a tool that appears after 10,000 credits burned while the server runs. registerTool after connect sends list_changed.
+  // Milestones 8 and 7: a tool that appears after 10,000 credits burned while the server runs (registerTool after connect sends list_changed),
+  // and it reports progress, because the game takes a while to answer big burns and users are impatient.
   function maybeUnlockBatchBurn() {
     if (batchBurnUnlocked || burnedThisSession < UNLOCK_BATCH_BURN_AFTER) return;
     batchBurnUnlocked = true;
