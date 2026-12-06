@@ -92,7 +92,18 @@
         <div class="modal-box wide">
           <div class="wide-head">
             <h3>Product Milestones</h3>
-            <button id="milestones-close" class="btn btn-close">Close</button>
+            <span class="head-btns">
+              <button id="milestones-help" class="btn btn-close" aria-label="Troubleshooting tips" aria-expanded="false" title="Troubleshooting tips">?</button>
+              <button id="milestones-close" class="btn btn-close">Close</button>
+            </span>
+          </div>
+          <div id="milestones-tips" class="ms-tips" hidden>
+            <b>Troubleshooting</b>
+            <ol>
+              <li>Remember to start the MCP server you developed.</li>
+              <li>Remember to restart the server after you make code changes.</li>
+              <li>To see a new tool or resource, either announce it through <code>registerTool()</code>, or find the game's MCP server with <code>/mcp</code> and choose Reconnect.</li>
+            </ol>
           </div>
           <p class="small" id="milestones-intro"></p>
           <ul id="milestones-list" class="ms-list"></ul>
