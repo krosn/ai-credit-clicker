@@ -207,11 +207,9 @@ describe('the starter server', () => {
 
   it('connects and reads credits, but does not satisfy the quality milestones yet', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['check', 'do_thing', 'get_credits', 'run_it']);
+    expect(tools.map((t) => t.name).sort()).toEqual(['get_credits']);
     const res = await client.callTool({ name: 'get_credits', arguments: {} });
     expect(res.content[0].text).toContain('Budget left');
-    const stub = await client.callTool({ name: 'do_thing', arguments: { n: 5 } });
-    expect(stub.content[0].text).toContain('TODO');
     await waitFor(() => game.completed.includes('handshake'));
     expect(game.completed).toEqual(['handshake']); // no describe, no burn
     expect(state.totalSpend).toBe(0);

@@ -4,7 +4,7 @@
 
 ## What it is
 
-Closing **Series A** funds an MCP server, and **you write it**. The game gives you a starter with one working tool (`get_credits`) and a few stubs with bad names and no descriptions. Claude Code connects to the game at `http://localhost:3939/mcp`; the game forwards that traffic to your server and shows every message in the [protocol console](protocol-console.md). Management's wishes appear as [Product Milestones](product-milestones.md); each one teaches an MCP concept.
+Closing **Series A** funds an MCP server, and **you write it**. The game gives you a starter with one working tool (`get_credits`) and nothing else. Claude Code connects to the game at `http://localhost:3939/mcp`; the game forwards that traffic to your server and shows every message in the [protocol console](protocol-console.md). Management's wishes appear as [Product Milestones](product-milestones.md); each one teaches an MCP concept.
 
 You learn that:
 
