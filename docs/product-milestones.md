@@ -23,13 +23,14 @@ Progress is saved in the game's save file (`productMilestones`).
 | 1 | "Is the server even alive? Connect something." | Handshake: `initialize` and capabilities | An `initialize` request got a successful response |
 | 2 | "Customers can't tell what our tool is for." | Tool names, descriptions and input schemas drive the model's choices | A `tools/list` response has a tool with `burn` in its name, a description of 60+ characters, and every parameter described |
 | 3 | "We need to see real usage." | `tools/call` | A burn arrived at the game API during a `tools/call` |
-| 4 | "Finance wants a live game-state feed." | Resources | `resources/read` succeeded |
-| 5 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
-| 6 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
-| 7 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
-| 8 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
-| 9 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
-| 10 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
+| 4 | "Our AI products must internalize company values." | Resources as standing context | `resources/read` succeeded while the server fetched `GET /api/objective`; that read does not count toward the next two resource milestones |
+| 5 | "Finance wants a live game-state feed." | Resources | `resources/read` succeeded |
+| 6 | "Sales wants a one-click 'spend more' script." | Prompts | `prompts/get` succeeded |
+| 7 | "Premium features only for big spenders." | `notifications/tools/list_changed` | The server sent `list_changed`, and the client fetched `tools/list` afterwards |
+| 8 | "Long jobs look frozen. Show progress." | Progress notifications | A `notifications/progress` message was sent during a `tools/call` |
+| 9 | "Growth on autopilot: have the AI do the shopping." | Tools that act on the world: list what is for sale, then buy it | A hire or upgrade was bought through the game API during a `tools/call` |
+| 10 | "Management wants one briefing for the AI." | Resources that curate context | `resources/read` succeeded for a second resource (a different `uri` than the first). The player's server can use `GET /api/milestones` and `GET /api/purchases` for the content |
+| 11 | "Legal wants a human to approve big spends." | Elicitation | The server sent `elicitation/create` and the client answered `accept` |
 
 Locked teasers (not checks yet): Series B "Stop typing prompts: call the server from your own client on a timer" (phase 3), Series C "Some tools need a login" (phase 4), Series D "Connect a vendor's server" (phase 5).
 

@@ -16,7 +16,7 @@ describe('describesWell', () => {
 
 describe('tracker', () => {
   it('has phase 2 checks for every active item and teasers for the rest', () => {
-    expect(ACTIVE_MILESTONES).toHaveLength(10);
+    expect(ACTIVE_MILESTONES).toHaveLength(11);
     expect(PRODUCT_MILESTONES.filter((m) => m.phase > 2).length).toBeGreaterThan(0);
   });
 
@@ -62,6 +62,16 @@ describe('tracker', () => {
     t.observe(rpc('s2c', 'request', 'elicitation/create', { id: 'e' }));
     expect(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'decline' } }))).toEqual([]);
     expect(ids(t.observe(rpc('c2s', 'response', 'elicitation/create', { result: { action: 'accept' } })))).toEqual(['elicitation']);
+  });
+
+  it('does not count the mission read as the state or catalog resource', () => {
+    const t = createTracker();
+    t.observe(rpc('c2s', 'request', 'resources/read', { id: 1, params: { uri: 'game://mission' } }));
+    expect(t.observe({ type: 'objective' })).toEqual([]);
+    expect(ids(t.observe(rpc('s2c', 'response', 'resources/read', { id: 1, result: { contents: [{ uri: 'game://mission', text: 'x' }] } })))).toEqual(['mission-resource']);
+    // a plain read afterwards is still the first "resource", and only the second distinct uri is the catalog
+    t.observe(rpc('c2s', 'request', 'resources/read', { id: 2, params: { uri: 'game://state' } }));
+    expect(ids(t.observe(rpc('s2c', 'response', 'resources/read', { id: 2, result: { contents: [{ uri: 'game://state', text: 'x' }] } })))).toEqual(['resource']);
   });
 
   it('wants a second, different resource for the catalog milestone', () => {

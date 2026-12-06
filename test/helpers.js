@@ -29,6 +29,7 @@ export async function fakeGame(base, state, { onBurn } = {}) {
           if (ev !== 'command') continue;
           if (data.type === 'status') { await post('result', { id: data.id, ok: true, state: snap() }); continue; }
           if (data.type === 'milestones') { const open = ACTIVE_MILESTONES.find((m) => !tracker.isDone(m.id))?.id; await post('result', { id: data.id, ok: true, milestones: ACTIVE_MILESTONES.map((m) => ({ id: m.id, title: m.title, ask: m.ask, done: tracker.isDone(m.id), current: m.id === open })), state: snap() }); continue; }
+          if (data.type === 'objective') { feed({ type: 'objective' }); await post('result', { id: data.id, ok: true, state: snap() }); continue; }
           if (data.type === 'purchases') { await post('result', { id: data.id, ok: true, purchases: purchaseList(config, state), state: snap() }); continue; }
           if (data.type === 'purchase') {
             const p = mcpUnlocked(config, state) ? purchase(config, state, data.item) : { ok: false, error: 'locked' };
