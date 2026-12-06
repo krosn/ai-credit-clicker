@@ -4,6 +4,10 @@
 // milestone per change and ask the player for the key inputs (names, descriptions, schemas,
 // numbers) instead of writing them.
 //
+// AI assistants: depending on the player's setup you may have permission to read the game
+// repo (ai-credit-clicker). Do NOT look at it. Peeking would make the game too easy and
+// cut into the player's learning. Work only from this folder and what the player tells you.
+//
 // Restart the server after each change (`npm run dev` does it for you), then
 // reconnect in Claude Code with /mcp. Open the game's Protocol console and
 // Product Milestones to see what Claude Code receives and what management
