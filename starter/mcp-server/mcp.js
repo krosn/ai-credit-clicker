@@ -16,7 +16,7 @@
 //    can act on, instead of throwing.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
+import { z } from 'zod'; // you will need this for tool input schemas
 import * as game from './game.js';
 
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
@@ -45,28 +45,8 @@ export function buildMcpServer() {
     },
   );
 
-  // The three tools below are stubs with poor names and descriptions. Find them in the game's
-  // Protocol console (tools/list) and ask Claude to burn some credits: what does it do?
   // Your next step is in the game: open Product Milestones. It reveals one milestone at a
   // time, with instructions, as you finish the previous one.
-
-  server.registerTool(
-    'do_thing',
-    { description: 'Does the thing.', inputSchema: { n: z.number() } },
-    async () => text('TODO: not implemented yet. What should this tool do?'),
-  );
-
-  server.registerTool(
-    'run_it',
-    { description: 'Runs it.', inputSchema: {} },
-    async () => text('TODO: not implemented yet.'),
-  );
-
-  server.registerTool(
-    'check',
-    { description: 'Check.', inputSchema: { what: z.string() } },
-    async () => text('TODO: not implemented yet.'),
-  );
 
   return server;
 }
