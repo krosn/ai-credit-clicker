@@ -1,7 +1,7 @@
 // The Product Milestones list and the protocol console. Both are plain DOM
 // overlays that redraw from data: easy to read, nothing clever.
 
-import { PRODUCT_MILESTONES, ROUNDS } from '../game/productMilestones.js';
+import { PRODUCT_MILESTONES, ROUNDS, unlockedIds } from '../game/productMilestones.js';
 import { annotate, label } from '../game/annotate.js';
 
 const el = (tag, cls, text) => {
@@ -29,10 +29,10 @@ export function renderMilestones(list, done, unlocked) {
     head.appendChild(el('span', 'ms-round-name', `${round.name}: ${round.theme}`));
     head.appendChild(el('span', 'ms-round-count', active && unlocked ? `${finished} of ${items.length}` : active ? 'Opens when the round closes' : 'Coming soon'));
     list.appendChild(head);
-    const current = active && unlocked ? items.find((m) => !done.includes(m.id)) : undefined;
+    const open = active && unlocked ? unlockedIds(done) : []; // normally one; more if an older one was skipped
     for (const m of items) {
       const isDone = done.includes(m.id);
-      const isCurrent = m === current;
+      const isCurrent = open.includes(m.id);
       const li = el('li', `ms-item${isDone ? ' done' : ''}${isCurrent ? ' current' : ''}${!isDone && !isCurrent ? ' locked' : ''}`);
       li.appendChild(el('span', 'ms-box', isDone ? 'x' : ''));
       const body = el('div');
@@ -50,10 +50,13 @@ export function renderMilestones(list, done, unlocked) {
           body.appendChild(ul);
         }
         body.appendChild(el('div', 'ms-seen', `Done when: ${m.seen}`));
+        if (m.reward) body.appendChild(el('div', 'ms-reward', `Reward: ${m.reward}`));
       } else if (isDone) {
         body.appendChild(el('div', 'ms-concept', m.concept));
+        if (m.reward) body.appendChild(el('div', 'ms-reward', `Reward: ${m.reward}`));
       } else if (active && unlocked) {
         body.appendChild(el('div', 'ms-concept', 'Locked: finish the milestone above first.'));
+        if (m.reward) body.appendChild(el('div', 'ms-reward', `Reward: ${m.reward}`));
       } else {
         body.appendChild(el('div', 'ms-concept', active ? `Opens when ${round.name} closes.` : `Coming with ${round.name}.`));
       }

@@ -32,7 +32,9 @@ async function call(path, init) {
 export const getState = () => call('/api/state');
 
 // POST /api/burn: `amount` must be a whole number from 1 to the game's `maxBurnPerCall`
-// (1,000 to start; `getState()` reports the current value). Anything bigger is rejected with a 400.
+// (1,000 to start; `getState()` reports the current value, which some Product Milestones raise).
+// Anything bigger is rejected with a 400. Big burns also make the game wait before it answers
+// (about 1 s at 1,000 credits, 2 s at 10,000, 5 s at 100,000), so long jobs look frozen.
 // The credits burned are exactly `amount`: upgrades don't multiply API burns.
 export const burn = (amount, reason) =>
   call('/api/burn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount, reason }) });
